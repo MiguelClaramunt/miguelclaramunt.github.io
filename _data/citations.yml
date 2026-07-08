@@ -1,11 +1,11 @@
 metadata:
-  last_updated: '2026-07-01'
+  last_updated: '2026-07-08'
 papers:
   k6cuY98AAAAJ:u-x6o8ySG0sC:
     citations: 0
     title: 'Culture-aware machine translation: the case study of low-resource language pair Catalan-Chinese'
     year: '2025'
   k6cuY98AAAAJ:u5HHmVD_uO8C:
-    citations: 7
+    citations: 8
     title: 'From SALAMANDRA to SALAMANDRATA: BSC submission for WMT25 general machine translation shared task'
     year: '2025'
