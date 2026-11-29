@@ -1,124 +1,105 @@
 /* Avatar generator module: encapsulates data and behaviour so we can reuse
-   the same logic for the demo grid and the single footer avatar.
-   This file is intended to live at /assets/js/avatar-gen.js and be included
-   from templates (the footer include loads it so the footer avatar appears
-   across the site). */
+   the same logic for the single footer avatar and the build-time image downloader.
+   This file is intended to live at /assets/js/avatar-gen.js */
 (function () {
-  'use strict';
+  "use strict";
 
-  // Resource hints: add dns-prefetch / preconnect for habbo early so the
-  // browser can start DNS/TCP/TLS work before the image request is issued.
-  // This runs as soon as the script is parsed (if the script is in head)
-  // or when the script file is executed.
-  (function addHabboHints() {
-    try {
-      const host = 'https://www.habbo.com';
-      const head = document && document.head;
-      if (!head) return;
-      // dns-prefetch
-      if (!head.querySelector(`link[rel="dns-prefetch"][href="${host}"]`)) {
-        const lp = document.createElement('link');
-        lp.rel = 'dns-prefetch';
-        lp.href = host;
-        head.appendChild(lp);
-      }
-      // preconnect (with crossorigin) — helps reduce TLS/TCP setup time
-      if (!head.querySelector(`link[rel="preconnect"][href="${host}"]`)) {
-        const pc = document.createElement('link');
-        pc.rel = 'preconnect';
-        pc.href = host;
-        pc.crossOrigin = '';
-        head.appendChild(pc);
-      }
-    } catch (e) {
-      // defensive — ignore if document isn't available or DOM operations fail
+  const IS_NODE = typeof window === "undefined";
+
+  // Tiny MD5 implementation for filename generation
+  const md5 = function (string) {
+    function k(n) {
+      return Math.sin(n) * 2 ** 32;
     }
-  })();
+    let h0 = 0x67452301,
+      h1 = 0xefcdab89,
+      h2 = 0x98badcfe,
+      h3 = 0x10325476;
+    let a, b, c, d, i, f, g, l, n, temp;
+    const words = [],
+      str = unescape(encodeURIComponent(string)),
+      len = str.length;
+    for (i = 0; i <= len; i += 4)
+      words[i >> 2] =
+        (str.charCodeAt(i) || 0) | ((str.charCodeAt(i + 1) || 0) << 8) | ((str.charCodeAt(i + 2) || 0) << 16) | ((str.charCodeAt(i + 3) || 0) << 24);
+    words[len >> 2] |= 0x80 << ((len % 4) << 3);
+    words[(((len + 8) >> 6) << 4) + 14] = len * 8;
+    for (i = 0; i < words.length; i += 16) {
+      a = h0;
+      b = h1;
+      c = h2;
+      d = h3;
+      for (n = 0; n < 64; n++) {
+        if (n < 16) {
+          f = (b & c) | (~b & d);
+          g = n;
+        } else if (n < 32) {
+          f = (d & b) | (~d & c);
+          g = (5 * n + 1) % 16;
+        } else if (n < 48) {
+          f = b ^ c ^ d;
+          g = (3 * n + 5) % 16;
+        } else {
+          f = c ^ (b | ~d);
+          g = (7 * n) % 16;
+        }
+        temp = d;
+        d = c;
+        c = b;
+        b =
+          (b +
+            (((a + f + [0, 7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21][(n >> 4) * 4 + (n % 4)] + (words[i + g] || 0)) <<
+              [0, 7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21][(n >> 4) * 4 + (n % 4)]) |
+              ((a + f + [0, 7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21][(n >> 4) * 4 + (n % 4)] + (words[i + g] || 0)) >>>
+                (32 - [0, 7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21][(n >> 4) * 4 + (n % 4)])))) |
+          0;
+        a = temp;
+      }
+      h0 = (h0 + a) | 0;
+      h1 = (h1 + b) | 0;
+      h2 = (h2 + c) | 0;
+      h3 = (h3 + d) | 0;
+    }
+    const result = [h0, h1, h2, h3];
+    for (i = 0; i < 4; i++) {
+      n = result[i];
+      result[i] =
+        (n & 0xff).toString(16).padStart(2, "0") +
+        ((n >> 8) & 0xff).toString(16).padStart(2, "0") +
+        ((n >> 16) & 0xff).toString(16).padStart(2, "0") +
+        ((n >> 24) & 0xff).toString(16).padStart(2, "0");
+    }
+    return result.join("");
+  };
 
   const AvatarGen = {
-    // Simple in-memory cache for preloaded Image objects keyed by URL.
-    _imageCache: {},
+    // Variants to make the avatar feel "alive"
+    ALIVE_GESTURES: ["sml", "eyb", "srp"],
+    ALIVE_BODY_DIRS: ["2", "4"],
+    ALIVE_HEAD_DIRS: ["2", "3"],
 
-    // Preload an image and cache the Image object. Returns a Promise that
-    // resolves with the Image. Multiple calls for the same URL share the
-    // same Promise / Image.
-    preloadImage(url) {
-      if (!url) return Promise.reject(new Error('no url'));
-      const existing = this._imageCache[url];
-      if (existing) return existing.promise;
-      const img = new Image();
-      const promise = new Promise((resolve, reject) => {
-        img.onload = () => resolve(img);
-        img.onerror = (err) => reject(err);
-      });
-      // Kick off load
-      img.src = url;
-      this._imageCache[url] = { img, promise };
-      return promise;
+    _seed: 0,
+    seededRandom() {
+      const x = Math.sin(this._seed++) * 10000;
+      return x - Math.floor(x);
     },
-
-    // Return cached Image object for a URL if available (may not be loaded yet)
-    getCachedImage(url) {
-      const entry = this._imageCache[url];
-      return entry ? entry.img : null;
-    },
-    BASE_PARTS: "hr-3322-37-61.hd-185-1-61.lg-270-82-61.ea-3727-1327-1327",
-    GENDER: "M",
-    PRINTS: [
-      { name: "duck", code: "cp-3312-61-61" },
-      { name: "cherry", code: "cp-3402-96-1414" },
-      { name: "habbo_script", code: "cp-3204-84-1414" },
-      { name: "smiley", code: "cp-3310-1321-70" },
-    ],
-    PRINT_PROBABILITY: 0.5,
-    SHIRTS: [
-      { name: "black_tshirt", fig: "ch-215-64-61", printable: true },
-      { name: "brown_tshirt", fig: "ch-215-90-100", printable: true },
-      { name: "white_tshirt", fig: "ch-215-1408-100", printable: true },
-      { name: "mustard_tshirt", fig: "ch-215-66-100", printable: true },
-      { name: "forest_green_tshirt", fig: "ch-215-85-73", printable: true },
-      { name: "light_blue_shirt", fig: "ch-225-77-61", printable: false },
-      { name: "red_striped_sweater", fig: "ch-3001-100-73", printable: false },
-      { name: "black_windowpane_shirt", fig: "ch-3792-64-92", printable: false },
-      { name: "brown_tshirt_logo", fig: "ch-4219-91-100", printable: false },
-      { name: "blue_sweater_tie", fig: "ch-3077-73-1425", printable: false },
-    ],
-    PANTS: [
-      { name: "blue_jeans", fig: "lg-285-82-61" },
-      { name: "beige_jeans", fig: "lg-285-1320-61" },
-      { name: "black_jeans", fig: "lg-285-64-61" },
-      { name: "olive_jeans", fig: "lg-285-88-1408" },
-      { name: "brown_jeans", fig: "lg-285-91-1408" },
-    ],
-    SHOES: [
-      { name: "duck_flippers", fig: "sh-3275-92-61" },
-      { name: "white_sneakers", fig: "sh-290-92-61" },
-      { name: "black_adidas", fig: "sh-906-1408-61" },
-      { name: "bunny_flippers", fig: "sh-905-92-91" },
-      { name: "blue_sneakers", fig: "sh-305-82-91" },
-    ],
-    COATS: [],
-    CHRISTMAS_HAT: { name: "christmas_hat", fig: "ha-1006-61-61" },
-    EASTER_HAT: { name: "bunny_hat", fig: "ha-1008-61-61" },
-    ACCESSORIES: [
-      { name: "none", fig: "" },
-      { name: "glasses", fig: "lg-270-82-61" },
-    ],
-    ACTIONS: ["wav", ""],
-    GESTURES: ["nrm"],
-    OBJECTS: [
-      { name: "coffee", action: "crr=6" },
-      { name: "ice_cream", action: "crr=3" },
-      { name: "water", action: "crr=1" },
-      { name: "soda", action: "crr=44" },
-    ],
-
     rand(arr) {
-      return arr[Math.floor(Math.random() * arr.length)];
+      return arr[Math.floor(this.seededRandom() * arr.length)];
+    },
+
+    get DATA() {
+      if (this._data) return this._data;
+      if (IS_NODE) {
+        const fs = require("fs");
+        this._data = JSON.parse(fs.readFileSync("_data/avatars.json", "utf8"));
+      } else {
+        this._data = window.AVATAR_DATA;
+      }
+      return this._data;
     },
 
     buildFigure({ shirt, shirtPrint, pants, shoes, accessory, coat, hat }) {
-      const parts = [this.BASE_PARTS];
+      const parts = [this.DATA.base_parts];
       if (shirt) parts.push(shirt);
       if (coat) parts.push(coat);
       if (pants) parts.push(pants);
@@ -129,229 +110,290 @@
       return parts.filter(Boolean).join(".");
     },
 
-    buildUrl(figure, action, gesture, head_direction = "3", size = "l") {
+    getHabboUrl(figure, action, gesture, body_direction, head_direction, size = "l") {
       const base = "https://www.habbo.com/habbo-imaging/avatarimage";
       const params = {
         figure,
-        gender: this.GENDER,
-        direction: "2",
-        head_direction: head_direction,
+        gender: this.DATA.gender,
+        direction: body_direction || "2",
+        head_direction: head_direction || body_direction || "2",
         gesture: gesture,
         size: size,
       };
       const q = new URLSearchParams(params);
-      if (typeof action !== "undefined") q.append("action", action);
+      if (action) q.append("action", action);
       let qs = q.toString();
-      if (action && action.includes("=")) {
-        qs = qs.replace(encodeURIComponent(action), action);
-      }
+      if (action && action.includes("=")) qs = qs.replace(encodeURIComponent(action), action);
       return `${base}?${qs}`;
     },
 
-    renderAvatarCard(container, figureOrUrl, action, gesture, headDir, holding) {
+    buildUrl(figure, action, gesture, body_direction = "2", head_direction = "2") {
+      const figSlug = figure.replace(/\./g, "_");
+      const actionSlug = (action || "none").replace(/=/g, "-");
+      const filename = `${figSlug}-${actionSlug}-${gesture}-${body_direction}-${head_direction}.png`;
+
+      if (IS_NODE) return filename;
+      return `/assets/img/avatars/${filename}`;
+    },
+
+    renderAvatarCard(container, figure, action, gesture, holding) {
+      if (IS_NODE) return;
       const img = document.createElement("img");
       img.className = "avatar-img";
-      img.alt = "Habbo avatar";
-      // Encourage immediate download / decoding and reduce perceived latency
-      img.loading = 'eager';
-      img.decoding = 'async';
+      img.alt = "Avatar";
+      img.loading = "eager";
+      img.decoding = "async";
 
-      if (typeof figureOrUrl === "string" && figureOrUrl.startsWith("http")) {
-        img.src = figureOrUrl;
-        container.appendChild(img);
-        return img;
-      }
+      // Internal state
+      img._avatarState = {
+        figure: figure,
+        action: action || "",
+        gesture: gesture || "sml",
+        holding: !!holding,
+        bodyDir: "2",
+        headDir: "2",
+        isInteracting: false,
+      };
 
-      const figure = figureOrUrl;
-  const initialHead = "2";
+      const initialUrl = this.buildUrl(figure, img._avatarState.action, img._avatarState.gesture, img._avatarState.bodyDir, img._avatarState.headDir);
 
-  // Request only the large image (size=l) and prioritize it so it loads
-  // with high priority even when other resources are being fetched.
-  const initialUrl = this.buildUrl(figure, action, gesture, initialHead, "l");
+      img.onerror = () => {
+        const s = img._avatarState;
+        const habboFallback = this.getHabboUrl(s.figure, s.action, s.gesture, s.bodyDir, s.headDir);
+        img.src = habboFallback;
+      };
 
-  // Create a preload hint to raise the image's network priority where
-  // supported. Avoid duplicating preload links for the same href.
-  try {
-    const existing = Array.from(document.head.querySelectorAll('link[rel="preload"][as="image"]')).find(l => l.href === initialUrl);
-    if (!existing) {
-      const link = document.createElement('link');
-      link.rel = 'preload';
-      link.as = 'image';
-      link.href = initialUrl;
-      document.head.appendChild(link);
-    }
-  } catch (e) {
-    // Defensive: if document/head isn't available or DOM throws, ignore.
-  }
+      img.src = initialUrl;
 
-  // Set the image src to the large image directly and signal high priority
-  // where possible. Keep decoding async so painting can happen as soon as
-  // pixels arrive.
-  img.setAttribute('fetchpriority', 'high');
-  try { img.fetchPriority = 'high'; } catch (e) { /* ignore if not supported */ }
-  img.src = initialUrl;
-
-  const smileUrl = this.buildUrl(figure, action, "sml", "3", "l");
-  const revertUrl = this.buildUrl(figure, action, gesture, "2", "l");
-
-      let holdAction = "drk=44";
-      if (typeof action === "string" && action.startsWith("crr=")) {
-        holdAction = action.replace(/^crr=/, "drk=");
-      }
-  const holdPreviewUrl = this.buildUrl(figure, holdAction, "nrm", "2", "l");
-  const originalHoldingUrl = this.buildUrl(figure, action, "nrm", "2", "l");
-
-      // Do not preload interaction images now to avoid competing with the
-      // main prioritized avatar request. We will fetch them after the avatar
-      // has painted to keep the network focus on LCP.
-
-      // When the avatar has loaded, warm up the interaction images so that
-      // interactions are snappy without competing for bandwidth during LCP.
-      img.addEventListener('load', () => {
-        // Wait until the whole page has finished loading before preloading
-        // interaction images so they don't compete with critical page
-        // resources. If the page is already complete, start immediately.
-        const startPreloads = () => {
-          try {
-            [smileUrl, revertUrl, holdPreviewUrl, originalHoldingUrl].forEach((u) => {
-              if (!u) return;
-              this.preloadImage(u).catch(() => {/* ignore preload failures */});
-            });
-          } catch (e) {
-            // ignore
-          }
-        };
-
-        if (document.readyState === 'complete') {
-          startPreloads();
-        } else {
-          window.addEventListener('load', startPreloads, { once: true });
-        }
-      }, { once: true });
-
-      img.style.cursor = "pointer";
       img.addEventListener("click", () => {
-        // On click, prefer using cached preloaded Image objects so the
-        // browser can swap instantly without refetching. If the cached image
-        // isn't available yet, fall back to setting the URL directly and
-        // start preloading it for subsequent clicks.
-        if (holding) {
-          const cached = this.getCachedImage(holdPreviewUrl);
-          if (cached && cached.complete) {
-            img.src = cached.src;
-          } else {
-            img.src = holdPreviewUrl;
-            this.preloadImage(originalHoldingUrl).catch(() => {});
-          }
-          setTimeout(() => {
-            const cachedOrig = this.getCachedImage(originalHoldingUrl);
-            img.src = (cachedOrig && cachedOrig.complete) ? cachedOrig.src : originalHoldingUrl;
-          }, 1000);
-          return;
+        const s = img._avatarState;
+        if (s.isInteracting) return;
+        s.isInteracting = true;
+
+        const prevGesture = s.gesture;
+        const prevAction = s.action;
+        const prevBodyDir = s.bodyDir;
+        const prevHeadDir = s.headDir;
+
+        s.headDir = "3";
+        s.gesture = "srp";
+        if (s.holding) {
+          s.action = prevAction.includes("crr=") ? prevAction.replace("crr=", "drk=") : prevAction;
         }
 
-        const cachedSmile = this.getCachedImage(smileUrl);
-        if (cachedSmile && cachedSmile.complete) {
-          img.src = cachedSmile.src;
-        } else {
-          img.src = smileUrl;
-          // preload revert in background for next swap
-          this.preloadImage(revertUrl).catch(() => {});
-        }
+        this.updateImage(img);
 
         setTimeout(() => {
-          const cachedRevert = this.getCachedImage(revertUrl);
-          img.src = (cachedRevert && cachedRevert.complete) ? cachedRevert.src : revertUrl;
-        }, 1000);
+          s.gesture = prevGesture;
+          s.action = prevAction;
+          s.bodyDir = prevBodyDir;
+          s.headDir = prevHeadDir;
+          s.isInteracting = false;
+          this.updateImage(img);
+        }, 1200);
       });
 
       container.appendChild(img);
-      return img;
+      this.startAliveAnimation(img);
     },
 
-    buildRandomAvatar() {
-      const shirtObj = this.rand(this.SHIRTS);
-      const pantsObj = this.rand(this.PANTS);
-      const shoesObj = this.rand(this.SHOES);
-      const coatObj = Math.random() < 0.25 ? this.rand(this.COATS) : null;
-      const acc = "";
-      const maybeObject = Math.random() < 0.18 ? this.rand(this.OBJECTS) : null;
-      const month = new Date().getMonth();
-      let hatObj = null;
-      if (month === 11 && Math.random() < 0.25) hatObj = this.CHRISTMAS_HAT;
-      else if (month === 3 && Math.random() < 0.18) hatObj = this.EASTER_HAT;
-      const action = maybeObject ? maybeObject.action : this.rand(this.ACTIONS);
-      const gesture = maybeObject ? "nrm" : this.rand(this.GESTURES);
-      const headDir = maybeObject ? "2" : "3";
+    updateImage(img) {
+      const s = img._avatarState;
+      const newUrl = this.buildUrl(s.figure, s.action, s.gesture, s.bodyDir, s.headDir);
+      img.src = newUrl;
+    },
+
+    startAliveAnimation(img) {
+      const animate = () => {
+        const s = img._avatarState;
+        if (s.isInteracting) {
+          setTimeout(animate, 2000);
+          return;
+        }
+
+        const r = Math.random();
+
+        if (r < 0.15) {
+          // Blink
+          const oldGesture = s.gesture;
+          s.gesture = "eyb";
+          this.updateImage(img);
+          setTimeout(() => {
+            s.gesture = oldGesture;
+            this.updateImage(img);
+          }, 150);
+        } else if (r < 0.25) {
+          // Change body direction (2=forward right, 4=forward left)
+          s.bodyDir = s.bodyDir === "2" ? "4" : "2";
+          this.updateImage(img);
+        } else if (r < 0.4) {
+          // Change head direction (2=forward, 3=user)
+          s.headDir = s.headDir === "2" ? "3" : "2";
+          this.updateImage(img);
+        } else if (r < 0.45) {
+          // Surprise (only when looking at user: 3)
+          const oldGesture = s.gesture;
+          const oldHead = s.headDir;
+          s.gesture = "srp";
+          s.headDir = "3";
+          this.updateImage(img);
+          setTimeout(() => {
+            s.gesture = oldGesture;
+            s.headDir = oldHead;
+            this.updateImage(img);
+          }, 1000);
+        } else if (r < 0.55) {
+          // Random Wave
+          const oldAction = s.action;
+          s.action = "wav";
+          this.updateImage(img);
+          setTimeout(() => {
+            s.action = oldAction;
+            this.updateImage(img);
+          }, 2000);
+        } else if (r < 0.65) {
+          // Random Walk
+          const oldAction = s.action;
+          s.action = "wlk";
+          this.updateImage(img);
+          setTimeout(() => {
+            s.action = oldAction;
+            this.updateImage(img);
+          }, 2000);
+        }
+
+        const nextDelay = 2000 + Math.random() * 4000;
+        setTimeout(animate, nextDelay);
+      };
+
+      setTimeout(animate, 1000 + Math.random() * 2000);
+    },
+
+    buildAvatarBySeed(seed, monthOverride) {
+      this._seed = seed;
+      const d = this.DATA;
+      const shirtObj = this.rand(d.shirts);
+      const actualPantsObj = this.rand(d.pants);
+      const shoesObj = this.rand(d.shoes);
+      const accObj = this.rand(d.accessories);
+      const maybeObject = this.seededRandom() < 0.18 ? this.rand(d.objects.filter((o) => o.name !== "none")) : null;
+
+      const month = monthOverride !== undefined ? monthOverride : new Date().getMonth();
+      let hatObj = d.hats.find((h) => h.name === "none");
+      if (month === 11 && this.seededRandom() < 0.25) hatObj = d.hats.find((h) => h.name === "christmas_hat");
+      else if (month === 3 && this.seededRandom() < 0.18) hatObj = d.hats.find((h) => h.name === "bunny_hat");
+
+      const action = maybeObject ? maybeObject.action : "";
+      const gesture = "sml"; // Default to smile
 
       let chosenPrint;
-      if (shirtObj.printable && Math.random() < this.PRINT_PROBABILITY) {
-        const p = this.rand(this.PRINTS);
-        chosenPrint = p.code;
+      if (shirtObj.printable && this.seededRandom() < d.print_probability) {
+        chosenPrint = this.rand(d.prints).code;
       }
 
       const figure = this.buildFigure({
         shirt: shirtObj.fig,
         shirtPrint: chosenPrint,
-        coat: coatObj ? coatObj.fig : undefined,
-        pants: pantsObj.fig,
+        pants: actualPantsObj.fig,
         shoes: shoesObj.fig,
-        accessory: acc,
+        accessory: accObj ? accObj.fig : undefined,
         hat: hatObj ? hatObj.fig : undefined,
       });
 
-      return { figure, action, gesture, headDir, holding: !!maybeObject };
+      return { figure, action, gesture, holding: !!maybeObject };
     },
 
     generateOneInto(containerOrSelector) {
-      const container = (typeof containerOrSelector === "string")
-        ? document.querySelector(containerOrSelector)
-        : containerOrSelector;
+      if (IS_NODE) return;
+      const container = typeof containerOrSelector === "string" ? document.querySelector(containerOrSelector) : containerOrSelector;
       if (!container) return;
       container.innerHTML = "";
-      const data = this.buildRandomAvatar();
-      this.renderAvatarCard(container, data.figure, data.action, data.gesture, data.headDir, data.holding);
-    },
-
-    showExamples() {
-      const container = document.getElementById("avatars");
-      if (!container) return;
-      container.innerHTML = "";
-      if (typeof EXAMPLES === "undefined") return;
-      EXAMPLES.forEach((url) => this.renderAvatarCard(container, url));
+      const seed = Math.floor(Math.random() * (this.DATA.cache_limit || 20));
+      const data = this.buildAvatarBySeed(seed);
+      this.renderAvatarCard(container, data.figure, data.action, data.gesture, data.holding);
     },
   };
 
-  // Expose API for debugging
-  window.AvatarGen = AvatarGen;
+  if (!IS_NODE) {
+    window.AvatarGen = AvatarGen;
+    const init = () => {
+      const footerContainer = document.getElementById("avatar-footer");
+      if (footerContainer) AvatarGen.generateOneInto(footerContainer);
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+    else init();
+  }
 
-  // Initialize when DOM is ready (works whether script is included in head or footer)
-  function init() {
-    // Wire up demo UI if present
-    const genBtn = document.getElementById('gen');
-    if (genBtn) {
-      document.getElementById('gen').addEventListener('click', () => {
-        const n = parseInt(document.getElementById('count').value, 10) || 6;
-        AvatarGen.generate(n);
+  if (IS_NODE) {
+    const fs = require("fs");
+    const path = require("path");
+    const https = require("https");
+
+    const OUTPUT_DIR = "assets/img/avatars";
+    if (!fs.existsSync(OUTPUT_DIR)) fs.mkdirSync(OUTPUT_DIR, { recursive: true });
+
+    async function download(url, filePath) {
+      if (fs.existsSync(filePath)) return false;
+      return new Promise((resolve) => {
+        const options = { headers: { "User-Agent": "Mozilla/5.0" } };
+        https
+          .get(url, options, (res) => {
+            if (res.statusCode === 200) {
+              const fileStream = fs.createWriteStream(filePath);
+              res.pipe(fileStream);
+              fileStream.on("finish", () => {
+                fileStream.close();
+                setTimeout(() => resolve(true), 50);
+              });
+            } else {
+              resolve(false);
+            }
+          })
+          .on("error", () => resolve(false));
       });
     }
-    const exBtn = document.getElementById('examples');
-    if (exBtn) {
-      exBtn.addEventListener('click', () => AvatarGen.showExamples());
+
+    async function runBuild() {
+      const d = AvatarGen.DATA;
+      const limit = d.cache_limit || 20;
+      console.log(`Starting parallelized avatar build (Pool size: ${limit})...`);
+
+      const monthsToCover = [0, 3, 11];
+      const SPRITE_ACTIONS = ["none", "wav", "wlk", "drk"];
+
+      const downloadTasks = [];
+
+      for (const month of monthsToCover) {
+        for (let seed = 0; seed < limit; seed++) {
+          const data = AvatarGen.buildAvatarBySeed(seed, month);
+
+          for (const bodyDir of AvatarGen.ALIVE_BODY_DIRS) {
+            for (const headDir of AvatarGen.ALIVE_HEAD_DIRS) {
+              for (const spriteAction of SPRITE_ACTIONS) {
+                for (const gesture of AvatarGen.ALIVE_GESTURES) {
+                  let concreteAction = spriteAction === "none" ? "" : spriteAction;
+                  if (spriteAction === "drk") {
+                    concreteAction = data.action.startsWith("crr=") ? data.action.replace("crr=", "drk=") : data.action;
+                  } else if (spriteAction === "none" && data.action.startsWith("crr=")) {
+                    concreteAction = data.action;
+                  }
+
+                  const filename = AvatarGen.buildUrl(data.figure, concreteAction, gesture, bodyDir, headDir);
+                  const url = AvatarGen.getHabboUrl(data.figure, concreteAction, gesture, bodyDir, headDir);
+                  const filePath = path.join(OUTPUT_DIR, filename);
+
+                  downloadTasks.push(download(url, filePath));
+                }
+              }
+            }
+          }
+        }
+      }
+
+      const results = await Promise.all(downloadTasks);
+      const downloaded = results.filter(Boolean).length;
+      console.log(`\nFinished. Processed ${results.length} variants. ${downloaded} new images downloaded.`);
     }
-
-    // render footer avatar if container exists
-    const footerContainer = document.getElementById('avatar-footer');
-    if (footerContainer) {
-      AvatarGen.generateOneInto(footerContainer);
-    }
+    runBuild().catch(console.error);
   }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    // DOM already ready
-    init();
-  }
-
 })();

@@ -1,0 +1,46 @@
+{
+  "base_parts": "hr-3322-37-61.hd-185-1-61.lg-270-82-61.ea-3727-1327-1327",
+  "gender": "M",
+  "prints": [
+    { "name": "duck", "code": "cp-3312-61-61" },
+    { "name": "habbo_script", "code": "cp-3204-84-1414" }
+  ],
+  "print_probability": 0.5,
+  "cache_limit": 5,
+  "shirts": [
+    { "name": "black_tshirt", "fig": "ch-215-64-61", "printable": true },
+    { "name": "brown_tshirt", "fig": "ch-215-90-100", "printable": true },
+    { "name": "white_tshirt", "fig": "ch-215-1408-100", "printable": true },
+    { "name": "mustard_tshirt", "fig": "ch-215-66-100", "printable": true },
+    { "name": "forest_green_tshirt", "fig": "ch-215-85-73", "printable": true },
+    { "name": "light_blue_shirt", "fig": "ch-225-77-61", "printable": false },
+    { "name": "red_striped_sweater", "fig": "ch-3001-100-73", "printable": false },
+    { "name": "black_windowpane_shirt", "fig": "ch-3792-64-92", "printable": false },
+    { "name": "brown_tshirt_logo", "fig": "ch-4219-91-100", "printable": false },
+    { "name": "blue_sweater_tie", "fig": "ch-3077-73-1425", "printable": false }
+  ],
+  "pants": [
+    { "name": "blue_jeans", "fig": "lg-285-82-61" },
+    { "name": "beige_jeans", "fig": "lg-285-1320-61" },
+    { "name": "black_jeans", "fig": "lg-285-64-61" },
+    { "name": "olive_jeans", "fig": "lg-285-88-1408" },
+    { "name": "brown_jeans", "fig": "lg-285-91-1408" }
+  ],
+  "shoes": [
+    { "name": "white_sneakers", "fig": "sh-290-92-61" },
+    { "name": "black_adidas", "fig": "sh-906-1408-61" },
+    { "name": "blue_sneakers", "fig": "sh-305-82-91" }
+  ],
+  "accessories": [{ "name": "glasses", "fig": "lg-270-82-61" }],
+  "hats": [
+    { "name": "none", "fig": "" },
+    { "name": "christmas_hat", "fig": "ha-1006-61-61" },
+    { "name": "bunny_hat", "fig": "ha-1008-61-61" }
+  ],
+  "objects": [
+    { "name": "coffee", "action": "crr=6" },
+    { "name": "ice_cream", "action": "crr=3" },
+    { "name": "water", "action": "crr=1" },
+    { "name": "none", "action": "" }
+  ]
+}

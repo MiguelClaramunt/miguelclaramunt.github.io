@@ -32,4 +32,75 @@ footer.sticky-bottom {
   .container {
     text-align: center;
   }
+
+  .footer-flex {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+    text-align: left;
+
+    @media (max-width: 576px) {
+      justify-content: center;
+      text-align: center;
+    }
+  }
+
+  .footer-left {
+    flex: 1;
+    min-width: 280px;
+
+    @media (max-width: 576px) {
+      min-width: 100%;
+    }
+  }
+
+  .footer-right {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 128px;
+
+    @media (max-width: 576px) {
+      justify-content: center;
+      min-width: 100%;
+    }
+
+    #avatar-footer {
+      .avatar-img {
+        cursor: pointer;
+        transition: transform 0.2s;
+
+        &:hover {
+          transform: scale(1.05);
+        }
+      }
+
+      img {
+        width: 128px;
+        height: 128px;
+      }
+    }
+  }
+
+  .contact-icons {
+    @media (max-width: 576px) {
+      text-align: center !important;
+      white-space: nowrap;
+      overflow-x: auto;
+      padding-bottom: 5px;
+
+      a {
+        display: inline-block;
+        margin: 0 0.2rem;
+
+        img,
+        svg {
+          height: 2.2rem;
+          width: 2.2rem;
+          vertical-align: middle;
+        }
+      }
+    }
+  }
 }
