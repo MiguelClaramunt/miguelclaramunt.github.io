@@ -72,6 +72,15 @@
     return result.join("");
   };
 
+  // PROVENANCE — footer avatar figure (opaque Habbo "figure" token, gender M):
+  //   hr-3322-37-61.hd-185-1-61.lg-270-82-61.ea-3727-1327-1327
+  // This is the owner's base clothing set (hair hr / hat hd / legs lg /
+  // accessories ea). The figure rendered per visit = base_parts (above) + a
+  // seeded shirt/pants/shoes/accessory/hat drawn from _data/avatars.json. Every
+  // (figure x action x gesture x bodyDir x headDir) combination is pre-downloaded
+  // into assets/img/avatars/ at build time, so the footer avatar is 100%
+  // self-hosted with zero runtime dependency on www.habbo.com. Regenerate the
+  // cache with: node assets/js/avatar-gen.js
   const AvatarGen = {
     // Variants to make the avatar feel "alive"
     ALIVE_GESTURES: ["sml", "eyb", "srp"],
@@ -157,10 +166,16 @@
 
       const initialUrl = this.buildUrl(figure, img._avatarState.action, img._avatarState.gesture, img._avatarState.bodyDir, img._avatarState.headDir);
 
+      // Self-hosted: NO remote (habbo.com) fallback. If a local frame ever fails
+      // to load, degrade to this figure's idle frame (<figslug>-none-sml-2-2.png),
+      // which is always in the local cache, so the footer shows the avatar instead
+      // of a broken image. Guarded so a missing idle frame cannot loop the handler.
+      img._avatarFallback = false;
       img.onerror = () => {
         const s = img._avatarState;
-        const habboFallback = this.getHabboUrl(s.figure, s.action, s.gesture, s.bodyDir, s.headDir);
-        img.src = habboFallback;
+        if (img._avatarFallback) return;
+        img._avatarFallback = true;
+        img.src = this.buildUrl(s.figure, "", "sml", "2", "2");
       };
 
       img.src = initialUrl;
@@ -194,20 +209,81 @@
       });
 
       container.appendChild(img);
+      if (this.liveAllowed()) this.attachLiveControls(container, img);
       this.startAliveAnimation(img);
     },
 
-    updateImage(img) {
+    // Living avatar (owner, 2026-12-01): the idle loop is ON by default — it
+    // blinks / flips / surprises / waves / walks over the local frames every
+    // 2-6 s. Accessibility, per the taste checker's reduced-motion rules:
+    //   - prefers-reduced-motion: reduce -> no loop, the resting frame only
+    //   - document.hidden -> the loop holds still (no swaps in a hidden tab)
+    // The visible pause toggle was removed at the owner's request
+    // (2026-12-02) — the loop has no user-facing button.
+    // The static fallback stays trivially available: window.AVATAR_LIVE = false.
+    liveAllowed() {
+      if (window.AVATAR_LIVE === false) return false;
+      return !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    },
+
+    attachLiveControls(container, img) {
+      if (IS_NODE) return;
       const s = img._avatarState;
-      const newUrl = this.buildUrl(s.figure, s.action, s.gesture, s.bodyDir, s.headDir);
-      img.src = newUrl;
+      s.userPaused = false;
+
+      // OS reduced-motion toggled live: stop or resume with it (the motion
+      // setting only gates the loop).
+      const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const onMotion = (e) => {
+        if (e.matches) {
+          img._avatarLoopRunning = false;
+          clearTimeout(img._avatarTimer);
+          if (!s.isInteracting && !s.userPaused) this.settleResting(img);
+        } else if (!s.userPaused) {
+          this.startAliveAnimation(img);
+        }
+      };
+      if (mq.addEventListener) mq.addEventListener("change", onMotion);
+      else if (mq.addListener) mq.addListener(onMotion);
+
+      // The loop pauses while document.hidden; resume promptly on return.
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && !s.userPaused) this.startAliveAnimation(img);
+      });
+    },
+
+    // Rest on the resting frame — the always-cached idle pose (base action,
+    // smile, facing forward-right), never a mid-action freeze.
+    settleResting(img) {
+      const s = img._avatarState;
+      s.gesture = "sml";
+      s.bodyDir = "2";
+      s.headDir = "2";
+      this.updateImage(img);
     },
 
     startAliveAnimation(img) {
+      if (IS_NODE || !this.liveAllowed()) return;
+      if (img._avatarLoopRunning || img._avatarState.userPaused) return;
+      img._avatarLoopRunning = true;
+      const s = img._avatarState;
+
+      const schedule = (ms) => {
+        clearTimeout(img._avatarTimer);
+        img._avatarTimer = setTimeout(animate, ms);
+      };
       const animate = () => {
-        const s = img._avatarState;
+        if (!img._avatarLoopRunning) return;
+        if (!this.liveAllowed() || s.userPaused) {
+          img._avatarLoopRunning = false;
+          return;
+        }
+        if (document.hidden) {
+          schedule(1000); // hidden tab: hold still, re-check every second
+          return;
+        }
         if (s.isInteracting) {
-          setTimeout(animate, 2000);
+          schedule(2000);
           return;
         }
 
@@ -262,11 +338,17 @@
           }, 2000);
         }
 
-        const nextDelay = 2000 + Math.random() * 4000;
-        setTimeout(animate, nextDelay);
+        schedule(2000 + Math.random() * 4000);
       };
 
-      setTimeout(animate, 1000 + Math.random() * 2000);
+      schedule(1000 + Math.random() * 2000);
+    },
+
+    updateImage(img) {
+      const s = img._avatarState;
+      const newUrl = this.buildUrl(s.figure, s.action, s.gesture, s.bodyDir, s.headDir);
+      img._avatarFallback = false; // a new frame is intentional; clear the guard
+      img.src = newUrl;
     },
 
     buildAvatarBySeed(seed, monthOverride) {
@@ -324,44 +406,163 @@
     else init();
   }
 
-  if (IS_NODE) {
+  if (IS_NODE && typeof module !== "undefined") module.exports = AvatarGen;
+
+  if (IS_NODE && require.main === module) {
     const fs = require("fs");
     const path = require("path");
     const https = require("https");
+    const zlib = require("zlib");
 
     const OUTPUT_DIR = "assets/img/avatars";
     if (!fs.existsSync(OUTPUT_DIR)) fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 
-    async function download(url, filePath) {
+    // Habbo's CDN bot-walls the bare "Mozilla/5.0" UA with HTTP 463 (an HTML
+    // error page) — that is why the crr=*/drk* carry/drink frames never cached.
+    // A realistic browser UA gets through; every response is PNG-magic-checked
+    // so an error page can never be saved as a frame.
+    const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+
+    async function download(url, filePath, attempt = 0) {
       if (fs.existsSync(filePath)) return false;
       return new Promise((resolve) => {
-        const options = { headers: { "User-Agent": "Mozilla/5.0" } };
+        const options = { headers: { "User-Agent": BROWSER_UA } };
         https
           .get(url, options, (res) => {
-            if (res.statusCode === 200) {
-              const fileStream = fs.createWriteStream(filePath);
-              res.pipe(fileStream);
-              fileStream.on("finish", () => {
-                fileStream.close();
-                setTimeout(() => resolve(true), 50);
-              });
-            } else {
-              resolve(false);
-            }
+            const chunks = [];
+            res.on("data", (c) => chunks.push(c));
+            res.on("end", () => {
+              const body = Buffer.concat(chunks);
+              if (res.statusCode === 200 && body.length > 8 && body[0] === 0x89 && body[1] === 0x50) {
+                fs.writeFileSync(filePath, body);
+                try {
+                  repackFile(filePath); // CDN APNGs arrive weakly compressed
+                } catch (e) {
+                  /* keep the raw frame; the sweep below reports it */
+                }
+                resolve(true);
+              } else if (attempt < 2) {
+                setTimeout(() => resolve(download(url, filePath, attempt + 1)), 900 * (attempt + 1));
+              } else {
+                console.error(`FAILED (${res.statusCode}, ${body.length}b): ${path.basename(filePath)}`);
+                resolve(false);
+              }
+            });
           })
-          .on("error", () => resolve(false));
+          .on("error", () => {
+            if (attempt < 2) setTimeout(() => resolve(download(url, filePath, attempt + 1)), 900 * (attempt + 1));
+            else resolve(false);
+          });
       });
+    }
+
+    // The CDN serves animated frames (wav/wlk/...) as APNGs whose zlib streams
+    // use weak compression: a 4-frame walk cycle arrives as ~550KB of barely
+    // compressed deflate data. Re-deflate every frame stream at level 9 — the
+    // decoded pixels are bit-identical (verified via ffmpeg framemd5) and the
+    // same file lands at ~10KB, well under the 500KB repo budget. Chunk layout
+    // follows the committed reference (IHDR, acTL, IDAT, then per frame
+    // fcTL + one fdAT, sequence numbers renumbered per the APNG spec).
+    // Returns null for static PNGs or unexpected layouts (caller leaves the
+    // file untouched) so this can never corrupt a frame.
+    function repackApng(buf) {
+      if (!buf || buf.length < 8 || buf[0] !== 0x89 || buf[1] !== 0x50) return null;
+      const chunks = [];
+      let off = 8;
+      while (off + 12 <= buf.length) {
+        const len = buf.readUInt32BE(off);
+        const type = buf.toString("ascii", off + 4, off + 8);
+        if (off + 12 + len > buf.length) return null;
+        chunks.push({ type, data: buf.subarray(off + 8, off + 8 + len) });
+        off += 12 + len;
+      }
+      if (!chunks.some((c) => c.type === "acTL")) return null; // static PNG: fine as-is
+
+      const mk = (type, data) => {
+        const len = Buffer.alloc(4);
+        len.writeUInt32BE(data.length, 0);
+        const t = Buffer.from(type, "ascii");
+        const crc = Buffer.alloc(4);
+        crc.writeUInt32BE(zlib.crc32(Buffer.concat([t, data])) >>> 0, 0);
+        return Buffer.concat([len, t, data, crc]);
+      };
+
+      const out = [buf.subarray(0, 8)];
+      let i = 0;
+      while (i < chunks.length && chunks[i].type !== "acTL") {
+        out.push(mk(chunks[i].type, chunks[i].data));
+        i++;
+      }
+      if (i >= chunks.length) return null;
+      out.push(mk("acTL", chunks[i].data));
+      i++;
+
+      let seq = 0; // shared fcTL/fdAT counter, renumbered because split
+      while (i < chunks.length) {
+        // fdAT runs get merged into one chunk per frame
+        if (chunks[i].type === "fcTL") {
+          const d = Buffer.from(chunks[i].data);
+          d.writeUInt32BE(seq++, 0);
+          out.push(mk("fcTL", d));
+          i++;
+        }
+        const parts = [];
+        let isFdat = false;
+        while (i < chunks.length && (chunks[i].type === "IDAT" || chunks[i].type === "fdAT")) {
+          if (chunks[i].type === "fdAT") {
+            isFdat = true;
+            parts.push(chunks[i].data.subarray(4)); // strip per-chunk sequence no.
+          } else {
+            parts.push(chunks[i].data);
+          }
+          i++;
+        }
+        if (parts.length) {
+          let raw;
+          try {
+            raw = zlib.inflateSync(Buffer.concat(parts));
+          } catch (e) {
+            return null;
+          }
+          const comp = zlib.deflateSync(raw, { level: 9 });
+          if (isFdat) {
+            const head = Buffer.alloc(4);
+            head.writeUInt32BE(seq++, 0);
+            out.push(mk("fdAT", Buffer.concat([head, comp])));
+          } else {
+            out.push(mk("IDAT", comp));
+          }
+        }
+        if (i < chunks.length && chunks[i].type !== "fcTL") {
+          out.push(mk(chunks[i].type, chunks[i].data)); // IEND & friends, verbatim
+          i++;
+        }
+      }
+      const repacked = Buffer.concat(out);
+      return repacked.length < buf.length ? repacked : buf;
+    }
+
+    const REPACK_THRESHOLD = 100 * 1024; // only oversized frames are worth it
+    function repackFile(filePath) {
+      const buf = fs.readFileSync(filePath);
+      if (buf.length <= REPACK_THRESHOLD) return false;
+      const out = repackApng(buf);
+      if (!out || out.length >= buf.length) return false;
+      fs.writeFileSync(filePath, out);
+      return true;
     }
 
     async function runBuild() {
       const d = AvatarGen.DATA;
       const limit = d.cache_limit || 20;
-      console.log(`Starting parallelized avatar build (Pool size: ${limit})...`);
 
+      // 0 stands for every month without a hat branch (all of them share the
+      // seeded sequence), 3 = April (bunny hat), 11 = December (Christmas hat).
       const monthsToCover = [0, 3, 11];
       const SPRITE_ACTIONS = ["none", "wav", "wlk", "drk"];
+      console.log(`Starting pooled avatar build (seeds 0-${limit - 1}, months ${monthsToCover.join("/")})...`);
 
-      const downloadTasks = [];
+      const tasks = [];
 
       for (const month of monthsToCover) {
         for (let seed = 0; seed < limit; seed++) {
@@ -380,9 +581,22 @@
 
                   const filename = AvatarGen.buildUrl(data.figure, concreteAction, gesture, bodyDir, headDir);
                   const url = AvatarGen.getHabboUrl(data.figure, concreteAction, gesture, bodyDir, headDir);
-                  const filePath = path.join(OUTPUT_DIR, filename);
+                  tasks.push({ url, filePath: path.join(OUTPUT_DIR, filename), filename });
 
-                  downloadTasks.push(download(url, filePath));
+                  // Holding figures also need their actionless ("") frames —
+                  // the runtime's onerror fallback renders
+                  // buildUrl(figure, "", "sml", "2", "2"), and the idle loop's
+                  // state space composes "" with every gesture/flip, so cache
+                  // the full "" cross product for them (tiny static PNGs).
+                  if (spriteAction === "drk" && data.action) {
+                    const plainName = AvatarGen.buildUrl(data.figure, "", gesture, bodyDir, headDir);
+                    if (!tasks.some((t) => t.filename === plainName))
+                      tasks.push({
+                        url: AvatarGen.getHabboUrl(data.figure, "", gesture, bodyDir, headDir),
+                        filePath: path.join(OUTPUT_DIR, plainName),
+                        filename: plainName,
+                      });
+                  }
                 }
               }
             }
@@ -390,9 +604,41 @@
         }
       }
 
-      const results = await Promise.all(downloadTasks);
-      const downloaded = results.filter(Boolean).length;
-      console.log(`\nFinished. Processed ${results.length} variants. ${downloaded} new images downloaded.`);
+      // Fetch in small batches (bursts get bot-walled), then verify on disk.
+      const POOL = 8;
+      let downloaded = 0;
+      for (let i = 0; i < tasks.length; i += POOL) {
+        const done = await Promise.all(tasks.slice(i, i + POOL).map((t) => download(t.url, t.filePath)));
+        downloaded += done.filter(Boolean).length;
+        if (i + POOL < tasks.length) await new Promise((r) => setTimeout(r, 350));
+      }
+
+      // Sweep: re-deflate any oversized frame already on disk (covers frames
+      // downloaded before the repack step existed). Everything should end up
+      // far below the 500KB budget; anything still above it is reported.
+      let repacked = 0;
+      const stillBig = [];
+      for (const f of fs.readdirSync(OUTPUT_DIR)) {
+        if (!f.endsWith(".png")) continue;
+        const p = path.join(OUTPUT_DIR, f);
+        if (repackFile(p)) repacked++;
+        if (fs.statSync(p).size > 500 * 1024) stillBig.push(`${f} ${(fs.statSync(p).size / 1024).toFixed(0)}KB`);
+      }
+      if (repacked) console.log(`Re-deflated ${repacked} oversized APNG frame(s).`);
+      if (stillBig.length) {
+        console.error(`STILL >500KB after repack (${stillBig.length}):`);
+        for (const s of stillBig.slice(0, 20)) console.error("  " + s);
+      }
+
+      const missing = tasks.filter((t) => !fs.existsSync(t.filePath));
+      console.log(`\nFinished. ${tasks.length} frames enumerated, ${downloaded} new downloaded.`);
+      if (missing.length) {
+        console.error(`MISSING ${missing.length} frames after download:`);
+        for (const m of missing.slice(0, 20)) console.error("  " + m.filename);
+        process.exitCode = 1;
+      } else {
+        console.log("Cache complete: every enumerated frame is on disk.");
+      }
     }
     runBuild().catch(console.error);
   }

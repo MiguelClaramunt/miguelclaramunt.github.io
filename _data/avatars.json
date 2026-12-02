@@ -3,10 +3,10 @@
   "gender": "M",
   "prints": [
     { "name": "duck", "code": "cp-3312-61-61" },
-    { "name": "habbo_script", "code": "cp-3204-84-1414" }
+    { "name": "script_print", "code": "cp-3204-84-1414" }
   ],
   "print_probability": 0.5,
-  "cache_limit": 5,
+  "cache_limit": 8,
   "shirts": [
     { "name": "black_tshirt", "fig": "ch-215-64-61", "printable": true },
     { "name": "brown_tshirt", "fig": "ch-215-90-100", "printable": true },
