@@ -2,8 +2,9 @@
 regenerate: true
 layout: page
 title: Vectorizing Barcelona Metro Tickets
-description: "From low-res image to physical bookmark: vectorizing Barcelona's forgotten transit history"
+description: "I vectorized a set of 1980s Barcelona metro tickets from a low-res photo, and printed the result as physical bookmarks. The reverse of the cards — with their period advertisements — turned out as fascinating as the fronts."
 img: assets/img/projects/tmb_0.webp
+img_band: assets/img/projects/tmb_band.webp
 importance: 2
 category: personal
 images:

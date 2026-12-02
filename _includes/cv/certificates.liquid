@@ -2,7 +2,7 @@
   Unified certificates entry renderer for both formats
 {% endcomment %}
 
-<ul class="card-text font-weight-light list-group list-group-flush">
+<ul class="card-text list-group list-group-flush">
   {% for entry in entries %}
     <li class="list-group-item">
       <div class="row">
@@ -16,7 +16,7 @@
               <tbody>
                 <tr>
                   <td>
-                    <span class="badge font-weight-bold danger-color-dark text-uppercase align-middle" style="min-width: 75px">
+                    <span class="badge danger-color-dark text-uppercase align-middle" style="min-width: 75px">
                       {{- date | strip -}}
                     </span>
                   </td>
@@ -30,11 +30,11 @@
             <i class="{{ entry.icon }}"></i>
           {% endif %}
           {% if entry.url %}
-            <h6 class="title font-weight-bold ml-1 ml-md-4">
+            <h6 class="title ml-1 ml-md-4">
               <a href="{{ entry.url }}" target="_blank">{{ entry.name }}</a>
             </h6>
           {% elsif entry.name %}
-            <h6 class="title font-weight-bold ml-1 ml-md-4">{{ entry.name }}</h6>
+            <h6 class="title ml-1 ml-md-4">{{ entry.name }}</h6>
           {% endif %}
 
           {% if entry.issuer %}

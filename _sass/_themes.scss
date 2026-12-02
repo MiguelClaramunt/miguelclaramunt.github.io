@@ -1,34 +1,40 @@
 /*******************************************************************************
  * Themes
+ *
+ * Light = dealt --p-* tokens, dark = dealt --p-inv-* tokens (BRIEF §2).
+ * One accent identity in both modes: blue #004080 (light) / white (dark),
+ * cyan #00a0a0 the single secondary. No accent flip between modes.
  ******************************************************************************/
 @use "variables" as v;
 @use "sass:color";
 
 :root {
   color-scheme: light;
-  --global-bg-color: #{v.$white-color};
+  --global-bg-color: #{v.$bg-light};
+  --global-surface-color: #{v.$surface-light};
   --global-code-bg-color: #{v.$code-bg-color-light};
-  --global-text-color: #{v.$black-color};
-  --global-text-color-light: #{v.$grey-color};
-  --global-theme-color: #{v.$purple-color};
-  --global-hover-color: #{v.$purple-color};
-  --global-hover-text-color: #{v.$white-color};
-  --global-footer-bg-color: #{v.$grey-color-dark};
-  --global-footer-text-color: #{v.$grey-color-light};
-  --global-footer-link-color: #{v.$white-color};
-  --global-distill-app-color: #{v.$grey-color};
-  --global-divider-color: rgba(0, 0, 0, 0.1);
-  --global-card-bg-color: #{v.$white-color};
+  --global-text-color: #{v.$ink};
+  --global-text-color-light: #{v.$muted-light};
+  --global-theme-color: #{v.$accent};
+  --global-hover-color: #{v.$accent};
+  --global-hover-text-color: #{v.$accent-ink};
+  --global-accent-secondary: #{v.$accent-2};
+  --global-footer-bg-color: #{v.$bg-dark};
+  --global-footer-text-color: #{v.$muted-dark};
+  --global-footer-link-color: #{v.$ink-dark};
+  --global-distill-app-color: #{v.$muted-light};
+  --global-divider-color: rgba(17, 17, 16, 0.12);
+  --global-card-bg-color: #{v.$surface-light};
   --global-highlight-color: #{v.$red-color-dark};
   --global-back-to-top-bg-color: rgba(
-    #{color.channel(v.$black-color, "red", v.$space: rgb)},
-    #{color.channel(v.$black-color, "green", v.$space: rgb)},
-    #{color.channel(v.$black-color, "blue", v.$space: rgb)},
+    #{color.channel(v.$ink, "red", v.$space: rgb)},
+    #{color.channel(v.$ink, "green", v.$space: rgb)},
+    #{color.channel(v.$ink, "blue", v.$space: rgb)},
     0.4
   );
-  --global-back-to-top-text-color: #{v.$white-color};
-  --global-newsletter-bg-color: #{v.$white-color};
-  --global-newsletter-text-color: #{v.$black-color};
+  --global-back-to-top-text-color: #{v.$accent-ink};
+  --global-newsletter-bg-color: #{v.$surface-light};
+  --global-newsletter-text-color: #{v.$ink};
 
   --global-tip-block: #42b983;
   --global-tip-block-bg: #e2f5ec;
@@ -42,6 +48,44 @@
   --global-danger-block-bg: #ffe0e0;
   --global-danger-block-text: #600;
   --global-danger-block-title: #c00;
+
+  /* Dealt type + radius tokens (single source; the revamp partial consumes them).
+     Literal CSS (no Sass vars/interpolation): "Source Serif 4" contains a digit,
+     so any unquoting produces an invalid family-name that browsers silently drop. */
+  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-text: "Libre Franklin", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Mazius Display (Alberto Casagrande / Collletttivo, SIL OFL 1.1 —
+     assets/fonts/mazius-display/OFL.txt): display contexts only, see
+     _revamp.scss §1b for the @font-face + provenance. */
+  --font-mazius: "Mazius Display", "Source Serif 4", Georgia, serif;
+  --font-mono: "Iosevka Fixed", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --display-weight: 400;
+  --display-tracking: -0.02em;
+  --display-tracking-xl: -0.026em;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --wrap-wide: 1280px;
+  --bg-close: #111110;
+
+  /* Taste-kit aliases: the vendored moment CSS (assets/moments/*) speaks the kit's
+     token vocabulary; map it onto the site's tokens. */
+  --ink: var(--global-text-color);
+  --muted: var(--global-text-color-light);
+  --accent: var(--global-theme-color);
+  --line: var(--global-divider-color);
+  --bg: var(--global-bg-color);
+  --ground-bg: var(--global-bg-color);
+  --gut: 48px;
+  --gutter: 24px;
+  --nav: 61px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --t-lead: 1rem;
+  --t-h2: 2rem;
 
   #light-toggle-system {
     display: inline-block;
@@ -76,28 +120,32 @@
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --global-bg-color: #{v.$grey-color-dark};
+  --global-bg-color: #{v.$bg-dark};
+  --global-surface-color: #{v.$surface-dark};
   --global-code-bg-color: #{v.$code-bg-color-dark};
-  --global-text-color: #{v.$grey-color-light};
-  --global-text-color-light: #{v.$grey-color};
-  --global-theme-color: #{v.$cyan-color};
-  --global-hover-color: #{v.$cyan-color};
-  --global-hover-text-color: #{v.$white-color};
-  --global-footer-bg-color: #{v.$grey-color-light};
-  --global-footer-text-color: #{v.$grey-color-dark};
-  --global-footer-link-color: #{v.$black-color};
-  --global-distill-app-color: #{v.$grey-color-light};
-  --global-divider-color: #424246;
-  --global-card-bg-color: #{v.$grey-900};
+  --global-text-color: #{v.$ink-dark};
+  --global-text-color-light: #{v.$muted-dark};
+  --global-theme-color: #{v.$accent-dark};
+  --global-hover-color: #{v.$accent-dark};
+  --global-hover-text-color: #{v.$accent-ink-dark};
+  --global-accent-secondary: #{v.$accent-2};
+  --global-footer-bg-color: #{v.$surface-dark};
+  --global-footer-text-color: #{v.$muted-dark};
+  --global-footer-link-color: #{v.$ink-dark};
+  --global-distill-app-color: #{v.$muted-dark};
+  --global-divider-color: rgba(247, 247, 245, 0.14);
+  --global-card-bg-color: #{v.$surface-dark};
+  --global-highlight-color: #ff6b6b;
   --global-back-to-top-bg-color: rgba(
-    #{color.channel(v.$white-color, "red", v.$space: rgb)},
-    #{color.channel(v.$white-color, "green", v.$space: rgb)},
-    #{color.channel(v.$white-color, "blue", v.$space: rgb)},
+    #{color.channel(v.$ink-dark, "red", v.$space: rgb)},
+    #{color.channel(v.$ink-dark, "green", v.$space: rgb)},
+    #{color.channel(v.$ink-dark, "blue", v.$space: rgb)},
     0.5
   );
-  --global-back-to-top-text-color: #{v.$black-color};
-  --global-newsletter-bg-color: #{v.$grey-color-light};
-  --global-newsletter-text-color: #{v.$grey-color-dark};
+  --global-back-to-top-text-color: #{v.$bg-dark};
+  --global-newsletter-bg-color: #{v.$surface-dark};
+  --global-newsletter-text-color: #{v.$ink-dark};
+  --bg-close: #{v.$surface-dark};
 
   --global-tip-block: #42b983;
   --global-tip-block-bg: #215d42;
@@ -107,7 +155,7 @@ html[data-theme="dark"] {
   --global-warning-block-bg: #6b5900;
   --global-warning-block-text: #fff2af;
   --global-warning-block-title: #fff8d8;
-  --global-danger-block: #c00;
+  --global-danger-block: #ff6b6b;
   --global-danger-block-bg: #600;
   --global-danger-block-text: #ffb9b9;
   --global-danger-block-title: #ffe0e0;
@@ -154,55 +202,19 @@ html[data-theme-setting="light"] {
   }
 }
 
-.fa-half-sun-moon {
-  position: relative;
+/* Theme toggle icons (inline SVG, Lucide geometry) */
+.theme-ic {
+  width: 1.15em;
+  height: 1.15em;
   display: inline-block;
-
-  --fa-font: var(--fa-font-solid);
-  speak: none;
-  font-style: normal;
-  font-variant: normal;
-  text-rendering: auto;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  width: 1em;
-  height: 1em;
+  vertical-align: middle;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.fa-half-sun-moon::before,
-.fa-half-sun-moon::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  top: -0.5px;
-  bottom: -0.5px;
-  text-align: center;
-  line-height: 1em;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
-  font: var(--fa-font);
-}
-
-/* Left half: MOON */
-.fa-half-sun-moon::before {
-  content: "\f111";
-  color: var(--global-text-color);
-  clip-path: polygon(0 0, calc(50% - 0.5px) 0, calc(50% - 0.5px) 100%, 0 100%);
-}
-
-/* Right half: SUN */
-.fa-half-sun-moon::after {
-  content: "\f185";
-  color: var(--global-text-color);
-  clip-path: polygon(calc(50% + 0.5px) 0, 100% 0, 100% 100%, calc(50% + 0.5px) 100%);
-  right: -1.5px; /* slight overflow to avoid right-edge clipping */
-  transform: translateX(-1px); /* visually re-center the sun half */
-}
-
-#light-toggle:hover .fa-half-sun-moon::before {
-  color: var(--global-theme-color);
-}
-
-#light-toggle:hover .fa-half-sun-moon::after {
-  color: var(--global-theme-color);
+#light-toggle:hover .theme-ic {
+  stroke: var(--global-hover-color);
 }

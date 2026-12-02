@@ -15,22 +15,33 @@ layout: default
 
 <div class="post">
   <header class="post-header">
+    {% if page.cv_pdf %}
+      <!--
+        DURE (finish-polish): the pdf affordance sits in the header corner, NOT inside
+        the h1 — the float-right link wrapped to a second line and the h1's two lines
+        started at different x (stagger FAIL). The h1 must hold the title only.
+      -->
+      <a
+        {% if page.cv_pdf contains '://' %}
+          href="{{ page.cv_pdf }}"
+        {% else %}
+          href="{{ page.cv_pdf | relative_url }}"
+        {% endif %}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="cv-pdf-btn"
+        title="Download CV (PDF)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="theme-ic" style="width:1em;height:1em">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <path d="M7 10l5 5 5-5"></path>
+          <path d="M12 15V3"></path>
+        </svg>
+        pdf
+      </a>
+    {% endif %}
     <h1 class="post-title">
-      {{ page.title }}
-      {% if page.cv_pdf %}
-        <a
-          {% if page.cv_pdf contains '://' %}
-            href="{{ page.cv_pdf }}"
-          {% else %}
-            href="{{ page.cv_pdf | relative_url }}"
-          {% endif %}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="float-right"
-        >
-          <i class="fa-solid fa-file-pdf"></i>
-        </a>
-      {% endif %}
+      {{ page.heading | default: page.title }}
     </h1>
     {% if page.description %}
       <p class="post-description">{{ page.description }}</p>
@@ -63,36 +74,36 @@ layout: default
         <!-- Header/Contact Information -->
         {% if cv.name or cv.label or cv.location or cv.email or cv.phone or cv.website or cv.custom_connections %}
           <div class="card mt-3 p-3">
-            <h3 class="card-title font-weight-medium">Contact Information</h3>
+            <h3 class="card-title">Contact Information</h3>
             <table class="table table-cv table-sm table-borderless">
               {% if cv.name %}
                 <tr>
-                  <td class="p-1 pr-2 font-weight-bold"><b>Name</b></td>
-                  <td class="p-1 pl-2 font-weight-light">{{ cv.name }}</td>
+                  <td class="p-1 pr-2"><b>Name</b></td>
+                  <td class="p-1 pl-2">{{ cv.name }}</td>
                 </tr>
               {% endif %}
               {% if cv.label %}
                 <tr>
-                  <td class="p-1 pr-2 font-weight-bold"><b>Professional Title</b></td>
-                  <td class="p-1 pl-2 font-weight-light">{{ cv.label }}</td>
+                  <td class="p-1 pr-2"><b>Professional Title</b></td>
+                  <td class="p-1 pl-2">{{ cv.label }}</td>
                 </tr>
               {% endif %}
               {% if cv.email %}
                 <tr>
-                  <td class="p-1 pr-2 font-weight-bold"><b>Email</b></td>
-                  <td class="p-1 pl-2 font-weight-light">{{ cv.email }}</td>
+                  <td class="p-1 pr-2"><b>Email</b></td>
+                  <td class="p-1 pl-2">{{ cv.email }}</td>
                 </tr>
               {% endif %}
               {% if cv.phone %}
                 <tr>
-                  <td class="p-1 pr-2 font-weight-bold"><b>Phone</b></td>
-                  <td class="p-1 pl-2 font-weight-light">{{ cv.phone }}</td>
+                  <td class="p-1 pr-2"><b>Phone</b></td>
+                  <td class="p-1 pl-2">{{ cv.phone }}</td>
                 </tr>
               {% endif %}
               {% if cv.address %}
                 <tr>
-                  <td class="p-1 pr-2 font-weight-bold"><b>Location</b></td>
-                  <td class="p-1 pl-2 font-weight-light">
+                  <td class="p-1 pr-2"><b>Location</b></td>
+                  <td class="p-1 pl-2">
                     {% if cv.address.street %}{{ cv.address.street }}, {% endif %}
                     {% if cv.address.city %}{{ cv.address.city }}, {% endif %}
                     {% if cv.address.region %}{{ cv.address.region }} {% endif %}
@@ -102,8 +113,8 @@ layout: default
               {% endif %}
               {% if cv.website %}
                 <tr>
-                  <td class="p-1 pr-2 font-weight-bold"><b>Website</b></td>
-                  <td class="p-1 pl-2 font-weight-light">
+                  <td class="p-1 pr-2"><b>Website</b></td>
+                  <td class="p-1 pl-2">
                     <a href="{{ cv.website }}" target="_blank">{{ cv.website }}</a>
                   </td>
                 </tr>
@@ -111,14 +122,14 @@ layout: default
               {% if cv.social_networks %}
                 {% for social in cv.social_networks %}
                   <tr>
-                    <td class="p-1 pr-2 font-weight-bold">
+                    <td class="p-1 pr-2">
                       <b>
                         {% assign network_name = social.network | downcase %}
                         <i class="fa-brands fa-{{ network_name }}"></i>
                         {{ social.network }}
                       </b>
                     </td>
-                    <td class="p-1 pl-2 font-weight-light">
+                    <td class="p-1 pl-2">
                       <a
                         href="{% if social.url %}{{ social.url }}{% else %}https://{{ network_name }}.com/{% if network_name == 'linkedin' %}in/{% endif %}{{ social.username }}{% endif %}"
                         target="_blank"
@@ -132,7 +143,7 @@ layout: default
               {% if cv.custom_connections %}
                 {% for connection in cv.custom_connections %}
                   <tr>
-                    <td class="p-1 pr-2 font-weight-bold">
+                    <td class="p-1 pr-2">
                       <b>
                         {% assign icon_name = connection.fontawesome_icon %}
                         <i
@@ -141,7 +152,7 @@ layout: default
                         {{ connection.placeholder }}
                       </b>
                     </td>
-                    <td class="p-1 pl-2 font-weight-light">
+                    <td class="p-1 pl-2">
                       <a href="{{ connection.url }}" target="_blank">
                         {%- assign placeholder_clean = connection.placeholder | downcase -%}
                         {%- if placeholder_clean contains 'linkedin'
@@ -172,7 +183,7 @@ layout: default
 
         {% if summary %}
           <div class="card mt-3 p-3">
-            <h3 class="card-title font-weight-medium">Professional Summary</h3>
+            <h3 class="card-title">Professional Summary</h3>
             <p>{{ summary | markdownify | remove: '<p>' | remove: '</p>' }}</p>
           </div>
         {% endif %}
@@ -183,7 +194,7 @@ layout: default
         {% if exp.size > 0 %}
           <a class="anchor" id="experience"></a>
           <div class="card mt-3 p-3">
-            <h3 class="card-title font-weight-medium">Experience</h3>
+            <h3 class="card-title">Experience</h3>
             <div>
               {% assign entries = exp %}
               {% include cv/experience.liquid %}
@@ -228,7 +239,7 @@ layout: default
 
           <a class="anchor" id="{{ section_title | slugify }}"></a>
           <div class="card mt-3 p-3">
-            <h3 class="card-title font-weight-medium">{{ pretty_title }}</h3>
+            <h3 class="card-title">{{ pretty_title }}</h3>
             <div>
               {% if section_title_low == 'education' %}
                 {% assign entries = section_entries %}
@@ -267,11 +278,11 @@ layout: default
                 <!-- Generic section -->
                 {% for entry in section_entries %}
                   {% if entry.bullet %}
-                    <ul class="card-text font-weight-light list-group list-group-flush">
+                    <ul class="card-text list-group list-group-flush">
                       <li class="list-group-item">{{ entry.bullet | markdownify | remove: '<p>' | remove: '</p>' }}</li>
                     </ul>
                   {% elsif entry.label %}
-                    <div class="card-text font-weight-light">
+                    <div class="card-text">
                       <strong>{{ entry.label }}:</strong> {{ entry.details }}
                     </div>
                   {% endif %}
@@ -287,37 +298,37 @@ layout: default
         <!-- Contact Information -->
         {% if site.data.resume.basics %}
           <div class="card mt-3 p-3">
-            <h3 class="card-title font-weight-medium">Contact Information</h3>
+            <h3 class="card-title">Contact Information</h3>
             {% assign basics = site.data.resume.basics %}
             <table class="table table-cv table-sm table-borderless">
               {% if basics.name %}
                 <tr>
-                  <td class="p-1 pr-2 font-weight-bold"><b>Name</b></td>
-                  <td class="p-1 pl-2 font-weight-light">{{ basics.name }}</td>
+                  <td class="p-1 pr-2"><b>Name</b></td>
+                  <td class="p-1 pl-2">{{ basics.name }}</td>
                 </tr>
               {% endif %}
               {% if basics.label %}
                 <tr>
-                  <td class="p-1 pr-2 font-weight-bold"><b>Professional Title</b></td>
-                  <td class="p-1 pl-2 font-weight-light">{{ basics.label }}</td>
+                  <td class="p-1 pr-2"><b>Professional Title</b></td>
+                  <td class="p-1 pl-2">{{ basics.label }}</td>
                 </tr>
               {% endif %}
               {% if basics.email %}
                 <tr>
-                  <td class="p-1 pr-2 font-weight-bold"><b>Email</b></td>
-                  <td class="p-1 pl-2 font-weight-light">{{ basics.email }}</td>
+                  <td class="p-1 pr-2"><b>Email</b></td>
+                  <td class="p-1 pl-2">{{ basics.email }}</td>
                 </tr>
               {% endif %}
               {% if basics.phone %}
                 <tr>
-                  <td class="p-1 pr-2 font-weight-bold"><b>Phone</b></td>
-                  <td class="p-1 pl-2 font-weight-light">{{ basics.phone }}</td>
+                  <td class="p-1 pr-2"><b>Phone</b></td>
+                  <td class="p-1 pl-2">{{ basics.phone }}</td>
                 </tr>
               {% endif %}
               {% if basics.location %}
                 <tr>
-                  <td class="p-1 pr-2 font-weight-bold"><b>Location</b></td>
-                  <td class="p-1 pl-2 font-weight-light">
+                  <td class="p-1 pr-2"><b>Location</b></td>
+                  <td class="p-1 pl-2">
                     {% if basics.location.address %}{{ basics.location.address }}, {% endif %}
                     {% if basics.location.city %}{{ basics.location.city }}, {% endif %}
                     {% if basics.location.region %}{{ basics.location.region }} {% endif %}
@@ -327,8 +338,8 @@ layout: default
               {% endif %}
               {% if basics.url %}
                 <tr>
-                  <td class="p-1 pr-2 font-weight-bold"><b>Website</b></td>
-                  <td class="p-1 pl-2 font-weight-light">
+                  <td class="p-1 pr-2"><b>Website</b></td>
+                  <td class="p-1 pl-2">
                     <a href="{{ basics.url }}" target="_blank">{{ basics.url }}</a>
                   </td>
                 </tr>
@@ -340,7 +351,7 @@ layout: default
         <!-- Summary -->
         {% if site.data.resume.basics.summary %}
           <div class="card mt-3 p-3">
-            <h3 class="card-title font-weight-medium">Professional Summary</h3>
+            <h3 class="card-title">Professional Summary</h3>
             <p>{{ site.data.resume.basics.summary | markdownify | remove: '<p>' | remove: '</p>' }}</p>
           </div>
         {% endif %}
@@ -353,7 +364,7 @@ layout: default
         {% if combined_experience.size > 0 %}
           <a class="anchor" id="experience"></a>
           <div class="card mt-3 p-3">
-            <h3 class="card-title font-weight-medium">Experience</h3>
+            <h3 class="card-title">Experience</h3>
             <div>
               {% assign entries = combined_experience %}
               {% include cv/experience.liquid %}
@@ -365,7 +376,7 @@ layout: default
         {% if site.data.resume.education.size > 0 %}
           <a class="anchor" id="education"></a>
           <div class="card mt-3 p-3">
-            <h3 class="card-title font-weight-medium">Education</h3>
+            <h3 class="card-title">Education</h3>
             <div>
               {% assign entries = site.data.resume.education %}
               {% include cv/education.liquid %}
@@ -377,7 +388,7 @@ layout: default
         {% if site.data.resume.awards.size > 0 %}
           <a class="anchor" id="awards"></a>
           <div class="card mt-3 p-3">
-            <h3 class="card-title font-weight-medium">Awards</h3>
+            <h3 class="card-title">Awards</h3>
             <div>
               {% assign entries = site.data.resume.awards %}
               {% include cv/awards.liquid %}
@@ -389,7 +400,7 @@ layout: default
         {% if site.data.resume.publications.size > 0 %}
           <a class="anchor" id="publications"></a>
           <div class="card mt-3 p-3">
-            <h3 class="card-title font-weight-medium">Publications</h3>
+            <h3 class="card-title">Publications</h3>
             <div>
               {% assign entries = site.data.resume.publications %}
               {% include cv/publications.liquid italics_authors=true show_location=true %}
@@ -401,7 +412,7 @@ layout: default
         {% if site.data.resume.skills.size > 0 %}
           <a class="anchor" id="skills"></a>
           <div class="card mt-3 p-3">
-            <h3 class="card-title font-weight-medium">Skills</h3>
+            <h3 class="card-title">Skills</h3>
             <div>
               {% assign entries = site.data.resume.skills %}
               {% include cv/skills.liquid %}
@@ -413,7 +424,7 @@ layout: default
         {% if site.data.resume.languages.size > 0 %}
           <a class="anchor" id="languages"></a>
           <div class="card mt-3 p-3">
-            <h3 class="card-title font-weight-medium">Languages</h3>
+            <h3 class="card-title">Languages</h3>
             <div>
               {% assign entries = site.data.resume.languages %}
               {% include cv/languages.liquid %}
@@ -425,7 +436,7 @@ layout: default
         {% if site.data.resume.interests.size > 0 %}
           <a class="anchor" id="interests"></a>
           <div class="card mt-3 p-3">
-            <h3 class="card-title font-weight-medium">Interests</h3>
+            <h3 class="card-title">Interests</h3>
             <div>
               {% assign entries = site.data.resume.interests %}
               {% include cv/interests.liquid %}
@@ -437,7 +448,7 @@ layout: default
         {% if site.data.resume.certificates.size > 0 %}
           <a class="anchor" id="certificates"></a>
           <div class="card mt-3 p-3">
-            <h3 class="card-title font-weight-medium">Certificates</h3>
+            <h3 class="card-title">Certificates</h3>
             <div>
               {% assign entries = site.data.resume.certificates %}
               {% include cv/certificates.liquid %}
@@ -449,7 +460,7 @@ layout: default
         {% if site.data.resume.projects.size > 0 %}
           <a class="anchor" id="projects"></a>
           <div class="card mt-3 p-3">
-            <h3 class="card-title font-weight-medium">Projects</h3>
+            <h3 class="card-title">Projects</h3>
             <div>
               {% assign entries = site.data.resume.projects %}
               {% include cv/projects.liquid %}
@@ -461,7 +472,7 @@ layout: default
         {% if site.data.resume.references.size > 0 %}
           <a class="anchor" id="references"></a>
           <div class="card mt-3 p-3">
-            <h3 class="card-title font-weight-medium">References</h3>
+            <h3 class="card-title">References</h3>
             <div>
               {% assign entries = site.data.resume.references %}
               {% include cv/references.liquid %}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ site.lang }}">
+<html lang="{{ site.lang }}" data-type="service">
   <!-- Head -->
   <head>
     {% if page.redirect %}
@@ -16,12 +16,22 @@
   </head>
 
   <!-- Body -->
-  <body class="{% if site.navbar_fixed %}fixed-top-nav{% endif %} {% unless site.footer_fixed %}sticky-bottom-footer{% endunless %}">
+  {% assign measure = page.measure %}
+  {% if measure == empty and page.url contains '/blog/' and page.url != '/blog/index.html' %}
+    {% assign measure = '800' %}
+  {% endif %}
+  <body
+    class="
+      {% if site.navbar_fixed %}fixed-top-nav{% endif %}
+      {% unless site.footer_fixed %}sticky-bottom-footer{% endunless %}
+      {% if measure == 'wide' %}measure-wide{% elsif measure == '800' or measure == empty %}measure-800{% elsif measure %}measure-{{ measure }}{% endif %}
+    "
+  >
     <!-- Header -->
     {% include header.liquid %}
 
     <!-- Content -->
-    <div class="container mt-5" role="main">
+    <main class="container mt-5">
       {% if page.toc and page.toc.sidebar %}
         {% if page.toc.sidebar == 'right' %}
           <div class="row">
@@ -45,7 +55,7 @@
       {% else %}
         {{ content }}
       {% endif %}
-    </div>
+    </main>
 
     <!-- Footer -->
     {% include footer.liquid %}

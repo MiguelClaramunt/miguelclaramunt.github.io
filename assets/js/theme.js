@@ -1,8 +1,15 @@
 // Has to be in the head tag, otherwise a flicker effect will occur.
 
+// Armed only by the manual toggle: when true, the next applyTheme() runs the
+// coordinated 180ms color transition. Default false so page load and OS
+// preference changes apply the theme instantly (no text-colour flicker).
+let themeTransitionArmed = false;
+
 // Toggle through light, dark, and system theme settings.
 let toggleThemeSetting = () => {
   let themeSetting = determineThemeSetting();
+  // Explicit user toggle is the ONLY path that may animate the theme transition.
+  themeTransitionArmed = true;
   if (themeSetting == "system") {
     setThemeSetting("light");
   } else if (themeSetting == "light") {
@@ -25,7 +32,10 @@ let setThemeSetting = (themeSetting) => {
 let applyTheme = () => {
   let theme = determineComputedTheme();
 
-  transTheme();
+  if (themeTransitionArmed) {
+    transTheme();
+    themeTransitionArmed = false;
+  }
   setHighlight(theme);
   setGiscusTheme(theme);
   setSearchTheme(theme);

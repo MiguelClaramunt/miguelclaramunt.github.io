@@ -2,8 +2,9 @@
 regenerate: true
 layout: page
 title: projects
+heading: Projects
 permalink: /projects/
-description: A showcase of projects I've worked on and contributed to over the years.
+description: A showcase of projects I have worked on and contributed to over the years.
 nav: true
 nav_order: 3
 display_categories: [work, personal]

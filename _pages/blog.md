@@ -5,6 +5,7 @@ permalink: /blog/
 title: blog
 nav: true
 nav_order: 9
+measure: 800
 pagination:
   enabled: true
   collection: posts
@@ -25,7 +26,7 @@ pagination:
 {% if blog_name_size > 0 or blog_description_size > 0 %}
 
   <div class="header-bar">
-    <h1>{{ site.blog_name }}</h1>
+    <h1>{{ site.blog_name | capitalize }}</h1>
     <h2>{{ site.blog_description }}</h2>
   </div>
   {% endif %}
@@ -67,7 +68,7 @@ pagination:
 {% for post in featured_posts %}
 <div class="col mb-4">
 <a href="{{ post.url | relative_url }}">
-<div class="card hoverable">
+<div class="card">
 <div class="row g-0">
 <div class="col-md-12">
 <div class="card-body">

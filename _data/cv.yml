@@ -40,7 +40,7 @@ cv:
         start_date: 2022-04
         end_date: 2022-07
         location: València, ES
-        summary: Developed end-to-end NLP applications for fake news classification.
+        summary: Developed end-to-end NLP applications for fake news classification — the work that grew into my [bachelor thesis](/projects/tfg-fake-news/).
     education:
       - institution: Universitat Pompeu Fabra
         area: Intelligent Interactive Systems
@@ -86,7 +86,7 @@ cv:
           - Maite Melero
         doi: 10.18653/v1/2025.wmt-1.37
         journal: "Proceedings of the Tenth Conference on Machine Translation"
-        location: "Suzhou, China"
+        location: "Suzhou, CN"
         date: 2025-08
       - title: "Culture-aware machine translation: the case study of low-resource language pair Catalan-Chinese"
         authors:
@@ -100,7 +100,7 @@ cv:
           - Maite Melero
         url: https://aclanthology.org/2025.mtsummit-1.12/
         journal: "Proceedings of Machine Translation Summit XX"
-        location: "Geneva, Switzerland"
+        location: "Geneva, CH"
         date: 2025-06
     presentation_&_talks:
       - title: "Detecting and Mitigating Bias in AI Systems: Webcafé"

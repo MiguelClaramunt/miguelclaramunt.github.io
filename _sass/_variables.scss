@@ -1,41 +1,73 @@
 /*******************************************************************************
  * Variables used throughout the theme.
  * To adjust anything, simply edit the variables below and rebuild the theme.
+ *
+ * Aesthetic revamp (dealt design system): the owner's documented palette wins
+ * over the theme defaults — professional blue #004080 primary, cyan #00a0a0
+ * the single secondary, warm neutrals for light, near-black for dark.
  ******************************************************************************/
 
 @use "sass:color";
 
-// Colors
+// Colours — dealt tokens (BRIEF §2)
+$bg-light: #f7f7f5; // --p-bg
+$surface-light: #ebebe8; // --p-surface
+$ink: #111110; // --p-ink
+$muted-light: #51514f; // --p-muted (7:1 on bg)
+$accent: #004080; // --p-accent / --p-action (professional blue)
+$accent-ink: #f7f7f5; // --p-accent-ink / --p-action-ink
+$accent-2: #00a0a0; // cyan — the one secondary (tags, active states)
+
+// Dark mode — the dealt --p-inv-* tokens
+$bg-dark: #111110; // --p-inv-bg
+$surface-dark: #1e1e1d; // --p-inv-surface
+$ink-dark: #f7f7f5; // --p-inv-ink
+$muted-dark: #a3a3a1; // --p-inv-muted (7:1 on inv-bg)
+$accent-dark: #f7f7f5; // --p-inv-accent (white)
+$accent-ink-dark: #111110; // --p-inv-accent-ink
+
+// Theme legacy names (kept so the theme's own rules keep resolving)
+$purple-color: $accent; // the theme colour (was magenta)
+$light-purple-color: color.adjust($accent, $lightness: 15%);
+$cyan-color: $accent-2; // the secondary (was teal — the accent flip is gone)
+$light-cyan-color: color.adjust($cyan-color, $lightness: 25%);
+
 $red-color: #ff3636 !default;
 $red-color-dark: #b71c1c !default;
 $orange-color: #f29105 !default;
 $blue-color: #0076df !default;
 $blue-color-dark: #00369f !default;
-$cyan-color: #2698ba !default;
-$light-cyan-color: color.adjust($cyan-color, $lightness: 25%);
 $green-color: #00ab37 !default;
 $green-color-lime: #b7d12a !default;
 $green-color-dark: #009f06 !default;
 $green-color-light: #ddffdd !default;
 $green-color-bright: #11d68b !default;
-$purple-color: #b509ac !default;
-$light-purple-color: color.adjust($purple-color, $lightness: 25%);
 $pink-color: #f92080 !default;
 $pink-color-light: #ffdddd !default;
 $yellow-color: #efcc00 !default;
 
-$grey-color: #828282 !default;
-$grey-color-light: color.adjust($grey-color, $lightness: 40%);
-$grey-color-dark: #1c1c1d;
-$grey-900: #212529;
+$grey-color: $muted-light;
+$grey-color-light: $ink-dark;
+$grey-color-dark: $bg-dark;
+$grey-900: $surface-dark;
 
 $white-color: #ffffff !default;
-$black-color: #000000 !default;
+$black-color: $ink;
 
 // Theme colors
 
-$code-bg-color-light: rgba($purple-color, 0.05);
-$code-bg-color-dark: #2c3237 !default;
+$code-bg-color-light: rgba($accent, 0.05);
+$code-bg-color-dark: #242422 !default;
+
+// Font stacks (Source Serif 4 display / Libre Franklin text, dealt pairing)
+$font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+$font-text:
+  "Libre Franklin",
+  system-ui,
+  -apple-system,
+  "Segoe UI",
+  sans-serif;
+$font-mono: "Iosevka Fixed", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
 // Font awesome location
 $fa-font-path: "../webfonts";
@@ -48,5 +80,5 @@ $back-to-top-diameter: 40px;
 $back-to-top-height: $back-to-top-diameter;
 $back-to-top-width: $back-to-top-diameter;
 
-// Max width default
-$max-content-width: 930px !default;
+// Max width default (owner's documented reading measure)
+$max-content-width: 800px !default;

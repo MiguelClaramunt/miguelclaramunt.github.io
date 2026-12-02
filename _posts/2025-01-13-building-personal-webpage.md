@@ -61,7 +61,7 @@ One of the things I like about this tool is that it's GDPR compliant, which make
 
 ## Customizing the site: Dynamically display different avatars on loading
 
-To add some personality to my website, I created a simple script that dynamically displays different avatars on my [About](/about) and [404](/404) pages when loading using Liquid syntax and JavaScript.
+To add some personality to my website, I created a simple script that dynamically displays different avatars on my [About](/) and [404](/404) pages when loading using Liquid syntax and JavaScript.
 
 **Folder Structure**
 

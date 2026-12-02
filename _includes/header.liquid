@@ -1,35 +1,47 @@
-<header>
+<header class="nav">
   <!-- Nav Bar -->
-  <nav id="navbar" class="navbar navbar-light navbar-expand-sm {% if site.navbar_fixed %}fixed-top{% else %}sticky-top{% endif %}" role="navigation">
+  <nav
+    id="navbar"
+    class="navbar navbar-light navbar-expand-lg {% if site.navbar_fixed %}fixed-top{% else %}sticky-top{% endif %}"
+    role="navigation"
+  >
     <div class="container">
-      {% if page.permalink != '/' %}
-        <a class="navbar-brand title font-weight-lighter" href="{{ site.baseurl }}/">
-          {% if site.title == 'blank' %}
-            {% if site.first_name %}
-              <span class="font-weight-bold">
-                {{- site.first_name -}}
-              </span>
-            {% endif %}
-            {% if site.middle_name %}
-              {{- site.middle_name -}}
-            {% endif %}
-            {% if site.last_name %}
-              {{- site.last_name -}}
-            {% endif %}
-          {% else %}
-            {{- site.title -}}
-          {% endif %}
-        </a>
-      {% elsif site.enable_navbar_social %}
-        <!-- Social Icons -->
-        <div class="navbar-brand social">{% social_links %}</div>
-      {% endif %}
+      <a class="navbar-brand title" href="{{ site.baseurl }}/">
+        <!--
+          DURE (round 3, L-1): the MC monogram was rejected ("looks like a
+          default profile picture using my initials"). Custom minimal mark —
+          candidate B (echoed tiles): a filled character tile with an
+          offset outline tile, its "translated" echo. Abstract, no
+          initials, no speech/sound motif, not literal; a restrained nod
+          to a character's form carrying across. Accent-coloured, tight
+          against the name, clean at navbar size in both modes.
+        -->
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" focusable="false">
+            <rect x="3.5" y="3.5" width="15" height="15" rx="5" fill="currentColor" opacity="0.5"></rect>
+            <rect x="9.5" y="9.5" width="15" height="15" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"></rect>
+          </svg>
+        </span>
+        {% if site.title == 'blank' %}
+          <span class="font-weight-bold">{{- site.first_name -}}</span>
+          <span class="brand-light">
+            {{- site.middle_name -}}
+            {{- site.last_name -}}
+          </span>
+        {% else %}
+          {{- site.title -}}
+        {% endif %}
+      </a>
       <!-- Navbar Toggle -->
+      <!--
+        DURE (round 4, item 16): the mobile panel is driven by mobile-nav.js
+        (.nav-open on #navbar + click-outside/Esc), not Bootstrap's data-toggle
+        collapse — so it opens as a compact dropdown card, not a full-width bar.
+        aria-controls/expanded are kept and updated by the JS.
+      -->
       <button
         class="navbar-toggler collapsed ml-auto"
         type="button"
-        data-toggle="collapse"
-        data-target="#navbarNav"
         aria-controls="navbarNav"
         aria-expanded="false"
         aria-label="Toggle navigation"
@@ -117,25 +129,49 @@
               {% endif %}
             {% endif %}
           {% endfor %}
-          {% if site.search_enabled %}
-            <!-- Search -->
-            <li class="nav-item">
-              <button id="search-toggle" title="Search" onclick="openSearchModal()">
-                <span class="nav-link">ctrl k <i class="fa-solid fa-magnifying-glass"></i></span>
-              </button>
-            </li>
-          {% endif %}
-          {% if site.enable_darkmode %}
-            <!-- Toogle theme mode -->
-            <li class="toggle-container">
-              <button id="light-toggle" title="Change theme">
-                <i class="fa-half-sun-moon" id="light-toggle-system"></i>
-                <i class="fa-solid fa-moon" id="light-toggle-dark"></i>
-                <i class="fa-solid fa-sun" id="light-toggle-light"></i>
-              </button>
-            </li>
-          {% endif %}
         </ul>
+      </div>
+
+      <!--
+        DURE (round 4, item 16): search + theme toggle moved OUT of the collapse
+        into an always-visible row cluster (.navbar-actions). On mobile they sit
+        at one level, right-aligned beside the hamburger, so the collapsed panel
+        stays small (links only). On desktop they render in the same right-edge
+        position as before (inline, just after the links).
+      -->
+      <div class="navbar-actions">
+        {% if site.search_enabled %}
+          <button id="search-toggle" title="Search" aria-label="Search" onclick="openSearchModal()">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="theme-ic">
+              <path d="m21 21-4.34-4.34"></path>
+              <circle cx="11" cy="11" r="8"></circle>
+            </svg>
+          </button>
+        {% endif %}
+        {% if site.enable_darkmode %}
+          <button id="light-toggle" title="Change theme" aria-label="Change theme">
+            <svg id="light-toggle-system" viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="theme-ic">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M12 18a6 6 0 0 0 0-12v12z"></path>
+            </svg>
+            <svg id="light-toggle-dark" viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="theme-ic">
+              <path
+                d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"
+              ></path>
+            </svg>
+            <svg id="light-toggle-light" viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="theme-ic">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2"></path>
+              <path d="M12 20v2"></path>
+              <path d="m4.93 4.93 1.41 1.41"></path>
+              <path d="m17.66 17.66 1.41 1.41"></path>
+              <path d="M2 12h2"></path>
+              <path d="M20 12h2"></path>
+              <path d="m6.34 17.66-1.41 1.41"></path>
+              <path d="m19.07 4.93-1.41 1.41"></path>
+            </svg>
+          </button>
+        {% endif %}
       </div>
     </div>
   </nav>

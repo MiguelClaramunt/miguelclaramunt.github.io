@@ -1,8 +1,9 @@
 ---
 layout: page
 title: Aina
-description: Led by the Government of Catalonia in collaboration with the Barcelona Supercomputing Center (BSC-CNS), the Aina project is an initiative to strengthen the AI Catalan ecosystem, boost the generation of knowledge in this field and promote the creation of solutions based on this technology to improve people’s lives.
+description: "An initiative led by the Government of Catalonia together with the Barcelona Supercomputing Center (BSC-CNS) to strengthen the Catalan AI ecosystem. It aims to grow knowledge in the field and support AI-based solutions that improve people's lives."
 img: assets/img/projects/aina_0.png
+img_band: assets/img/projects/aina_band.webp
 redirect: https://projecteaina.cat/en/
 importance: 2
 category: work

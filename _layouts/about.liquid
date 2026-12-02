@@ -1,80 +1,214 @@
 ---
 layout: default
 ---
-<div class="post">
-  <header class="post-header">
-    <h1 class="post-title">
-      {% if site.title == 'blank' %}
-        <span class="font-weight-bold">{{ site.first_name }}</span> {{ site.middle_name }}
-        {{ site.last_name }}
-      {% else %}
-        {{ site.title }}
-      {% endif %}
-    </h1>
-    <p class="desc">{{ page.subtitle }}</p>
-  </header>
+<!--
+  Screen architecture (gate SR-1..SR-8): flat <section> children of <main>,
+  each exactly one in-flow .wrap, each one or two full screens on desktop.
+-->
 
-  <article>
-    {% if page.profile %}
-      <div class="profile float-{% if page.profile.align == 'left' %}left{% else %}right{% endif %}">
-        {% if page.profile.image %}
-          {% assign profile_image_path = page.profile.image | prepend: 'assets/img/' %}
-          {% if page.profile.image_circular %}
-            {% assign profile_image_class = 'img-fluid z-depth-1 rounded-circle' %}
-          {% else %}
-            {% assign profile_image_class = 'img-fluid z-depth-1
-      rounded' %}
-          {% endif %}
-          {% capture sizes %}(min-width: {{ site.max_width }}) {{ site.max_width | minus: 30 | times: 0.3}}px, (min-width: 576px)
-      30vw, 95vw"{% endcapture %}
-          {%
-            include figure.liquid loading="eager" path=profile_image_path class=profile_image_class sizes=sizes alt=page.profile.image
-            cache_bust=true
-          %}
+<!-- Hero: one screen, split — text left, portrait right -->
+<section class="hero" data-hero data-enter>
+  <div class="wrap">
+    <div class="hero-text">
+      <h1>
+        {% if site.title == 'blank' %}
+          <span class="font-weight-bold">{{ site.first_name }}</span> {{ site.middle_name }}
+          {{ site.last_name }}
+        {% else %}
+          {{ site.title }}
         {% endif %}
-        {% if page.profile.more_info %}
-          <div class="more-info">{{ page.profile.more_info }}</div>
-        {% endif %}
+        <!--
+          DURE (round 8, h1-role blink, residual): the role words are
+          pre-wrapped in .m-w spans ON PURPOSE. assets/js/moments.js wraps
+          every h1 word in a bare span.m-w when it loads (~1.7 s cold), and
+          that DOM change alone re-rasterizes this line — same font, same
+          width (322.1 px), same position, but Chromium paints span-wrapped
+          text with ~7-14% more ink (grayscale-vs-subpixel coverage), so the
+          role visibly "popped" darker ~1.7 s after every reload (tunnel
+          probe: only rows y268-300 changed, name region 0.000 diff).
+          Pre-wrapping makes first paint identical to the post-JS steady
+          state; splitWords skips nodes already inside .m-w (idempotence
+          guard added round 8), so the DOM never changes under the text.
+        -->
+        <span class="h1-role"><span class="m-w">research</span> <span class="m-w">engineer</span></span>
+      </h1>
+
+      <p class="hero__ipa">
+        <span
+          id="pronunciation-wrapper"
+          class="pronunciation-wrapper"
+          data-audio-src="{{ '/assets/audio/pronunciation_miguel_claramunt.wav' | relative_url }}"
+          title="Click to hear pronunciation"
+        >
+          <span id="ipa-notation" class="ipa-notation">/miˈɣel klaɾaˈmunt/</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="theme-ic pronunciation-speaker" style="width:0.9em;height:0.9em">
+            <path d="M11 5 6 9H2v6h4l5 4V5z"></path>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </span>
+        (he/him)
+      </p>
+
+      <p class="hero__lead">
+        I build machine-translation systems — adapting large language models to low-resource language pairs and multilingual NLP. Research Engineer at
+        BSC AI Institute — Machine Translation.
+      </p>
+
+      <div class="hero__fact">
+        <span class="hero__fact-label">current role</span>
+        <span class="hero__fact-value"
+          >Research Engineer —
+          <a
+            href="https://www.bsc.es/research-development/research-areas/cognitive-computing/machine-translation"
+            target="_blank"
+            rel="noopener noreferrer"
+            >BSC AI Institute — Machine Translation</a
+          ></span
+        >
       </div>
-    {% endif %}
 
-    <div class="clearfix">{{ content }}</div>
+      <div class="hero__cta">
+        <a class="btn" href="{{ '/publications-talks/' | relative_url }}">read the publications</a>
+        <a class="btn btn-ghost" href="{{ '/cv/' | relative_url }}">view the cv</a>
+      </div>
+    </div>
 
-    <!-- News -->
-    {% if page.announcements and page.announcements.enabled %}
+    <div class="hero__visual">
+      {% assign profile_image_path = page.profile.image | default: 'bio-photo.webp' | prepend: 'assets/img/' %}
+      <img src="{{ profile_image_path | relative_url }}" alt="Portrait of Miguel Claramunt">
+    </div>
+  </div>
+</section>
+
+<!-- Moment 1: pinned-chapters, three steps, crossfading frames — two screens -->
+<section class="mo-pc" style="--h: 2" aria-label="What I work on" data-moment="pinned-chapters">
+  <div class="wrap mo-pc__grid">
+    <div class="mo-pc__text">
+      <h2>work</h2>
+      <ol class="mo-pc__steps">
+        <li class="mo-pc__step">
+          <h3>language technology</h3>
+          <p>
+            Machine translation and multilingual models in the AI Institute - Machine Translation at BSC — from shared benchmarks to systems that
+            carry real traffic.
+          </p>
+          <figure class="mo-pc__visual">
+            <img src="{{ 'assets/img/projects/eloquence_0.webp' | relative_url }}" alt="ELOQUENCE project">
+          </figure>
+        </li>
+        <li class="mo-pc__step">
+          <h3>low-resource &amp; co-official languages</h3>
+          <p>
+            Multilingual machine translation and AI across the AINA and ALIA programmes, advancing Catalan and the other co-official languages of
+            Spain in modern LLMs.
+          </p>
+          <figure class="mo-pc__visual">
+            <img src="{{ 'assets/img/projects/alia_0.webp' | relative_url }}" alt="ALIA multilingual AI initiative">
+          </figure>
+        </li>
+        <li class="mo-pc__step">
+          <h3>self-healing homelab</h3>
+          <p>A home server that watches its own disks, reboots what hangs and files a report — the lab&rsquo;s quiet understudy.</p>
+          <figure class="mo-pc__visual">
+            <img src="{{ 'assets/img/projects/homelab_0.webp' | relative_url }}" alt="Homelab project">
+          </figure>
+        </li>
+      </ol>
+    </div>
+    <div class="mo-pc__visuals frame"></div>
+  </div>
+</section>
+
+<!-- Selected work: photo-led cards (photo zoom hover) -->
+{% comment %}
+  `limit` is not a Liquid/Jekyll filter in this stack (Liquid 4.0.4 + Jekyll 4.4.1) — it is
+  silently ignored (non-strict strainer returns the input unchanged), which rendered all 5
+  projects in a 2-row layout the CSS was not built for. `slice: 0, 3` is the real "first 3".
+{% endcomment %}
+{% assign work = site.projects | sort: 'importance' | slice: 0, 3 %}
+<section class="home-work" aria-label="Selected work">
+  <div class="wrap">
+    <div class="home-work__head">
+      <h2>selected projects</h2>
+      <a href="{{ '/projects/' | relative_url }}">all projects &rarr;</a>
+    </div>
+    <div class="row row-cols-1 row-cols-md-3">
+      {% for project in work %}
+        {% include projects.liquid project=project %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Moment 2: word-highlight statement — one screen -->
+<section class="statement" aria-label="What I do" data-moment="word-highlight">
+  <div class="wrap">
+    <p class="mo-wh__text">
+      I build <strong>translation systems</strong> and the small, sturdy machines that keep them alive — at BSC and in a homelab that runs itself.
+    </p>
+  </div>
+</section>
+
+<!-- News — split: list left, photograph right -->
+<section class="home-news" aria-label="News">
+  <div class="wrap home-news__grid">
+    <div class="home-news__text">
       <h2>
-        <a href="{{ '/news/' | relative_url }}" style="color: inherit">news</a>
+        <a href="{{ '/news/' | relative_url }}">news</a>
       </h2>
       {% include news.liquid limit=true %}
-    {% endif %}
+    </div>
+    <figure class="home-news__photo">
+      <img src="{{ 'assets/img/projects/eloquence_0.webp' | relative_url }}" alt="ELOQUENCE workshop">
+    </figure>
+  </div>
+</section>
 
-    <!-- Latest posts -->
-    {% if page.latest_posts and page.latest_posts.enabled %}
+<!-- Blog — split: latest posts left, photograph right -->
+<section class="home-posts" aria-label="Blog">
+  <div class="wrap home-posts__grid">
+    <div class="home-posts__text">
       <h2>
-        <a href="{{ '/blog/' | relative_url }}" style="color: inherit">latest posts</a>
+        <a href="{{ '/blog/' | relative_url }}">blog</a>
       </h2>
-      {% include latest_posts.liquid %}
-    {% endif %}
-
-    <!-- Selected papers -->
-    {% if page.selected_papers %}
-      <h2>
-        <a href="{{ '/publications/' | relative_url }}" style="color: inherit">selected publications</a>
-      </h2>
-      {% include selected_papers.liquid %}
-    {% endif %}
-
-    <!-- Social -->
-    {% if page.social %}
-      <div class="social">
-        <div class="contact-icons">{% social_links %}</div>
-
-        <div class="contact-note">{{ site.contact_note }}</div>
+      {% comment %}
+        `limit` is not a filter in this Liquid/Jekyll version (silently a no-op);
+        `slice: 0, 3` is the working "first 3".
+      {% endcomment %}
+      {% assign posts = site.posts | slice: 0, 3 %}
+      <div class="home-posts__featured">
+        <a class="home-posts__featured-title" href="{{ posts[0].url | relative_url }}">{{ posts[0].title }}</a>
+        <span class="home-posts__date">{{ posts[0].date | date: '%b %d, %Y' }}</span>
       </div>
-    {% endif %}
+      <ul class="home-posts__list">
+        {% for post in posts | offset: 1 %}
+          <li>
+            <span class="home-posts__date">{{ post.date | date: '%b %d, %Y' }}</span>
+            <a href="{{ post.url | relative_url }}">{{ post.title }}</a>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+    <figure class="home-posts__photo">
+      <img src="{{ 'assets/img/projects/tmb_5.webp' | relative_url }}" alt="TMB project">
+    </figure>
+  </div>
+</section>
 
-    {% if site.newsletter and site.newsletter.enabled and site.footer_fixed %}
-      {% include newsletter.liquid center=true %}
-    {% endif %}
-  </article>
-</div>
+<!-- Close band: dark band, split text + photo, one action — one screen -->
+<section class="close-band" aria-label="Projects">
+  <div class="wrap close-band__grid">
+    <div class="close-band__text">
+      <h2>projects</h2>
+      <p>The translation stacks, the multilingual programmes, the homelab — the repositories are one click from any of them.</p>
+      <div class="close-band__actions">
+        <a class="btn" href="{{ '/projects/' | relative_url }}">see the projects</a>
+        <a class="close-band__link" href="{{ '/publications-talks/' | relative_url }}">read the publications</a>
+      </div>
+    </div>
+    <div class="close-band__photo">
+      <img src="{{ 'assets/img/projects/tmb_0.webp' | relative_url }}" alt="TMB project">
+    </div>
+  </div>
+</section>

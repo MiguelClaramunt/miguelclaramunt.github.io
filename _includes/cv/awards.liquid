@@ -2,7 +2,7 @@
   Unified awards entry renderer for both formats
 {% endcomment %}
 
-<ul class="card-text font-weight-light list-group list-group-flush">
+<ul class="card-text list-group list-group-flush">
   {% for entry in entries %}
     <li class="list-group-item">
       <div class="row">
@@ -21,7 +21,7 @@
             <tbody>
               <tr>
                 <td>
-                  <span class="badge font-weight-bold danger-color-dark text-uppercase align-middle" style="min-width: 75px">{{ date }}</span>
+                  <span class="badge danger-color-dark text-uppercase align-middle" style="min-width: 75px">{{ date }}</span>
                 </td>
               </tr>
               {% capture location %}
@@ -45,11 +45,11 @@
             {% if entry.title %}{{ entry.title }}{% elsif entry.name %}{{ entry.name }}{% endif %}
           {% endcapture %}
           {% if entry.url %}
-            <h6 class="title font-weight-bold ml-1 ml-md-4">
+            <h6 class="title ml-1 ml-md-4">
               <a href="{{ entry.url }}">{{ entry_title }}</a>
             </h6>
           {% elsif entry_title != '' %}
-            <h6 class="title font-weight-bold ml-1 ml-md-4">{{ entry_title }}</h6>
+            <h6 class="title ml-1 ml-md-4">{{ entry_title }}</h6>
           {% endif %}
 
           {% if entry.awarder %}

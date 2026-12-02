@@ -25,47 +25,54 @@
 
 {% assign display_sticky_footer = site.footer_sticky %}
 {% if display_sticky_footer %}
-  <footer class="sticky-bottom mt-5" role="contentinfo">
+  <footer class="sticky-bottom closing" role="contentinfo">
     {% if site.newsletter.enabled %}
       {% include newsletter.liquid %}
     {% endif %}
 
-    <div class="container" style="max-width:{{ site.max_width | default: '960px' }}; margin:0 auto;">
-      <div class="footer-flex">
+    <div class="container wrap">
+      <div class="footer-call">
         <div class="footer-left">
-          {%
-            include contact_details.liquid
-            contact=contact
-            display_name=display_name
-            contact_email=contact_email
-            office=office
-            address=address_lines
-            homepage_label=homepage_label
-            homepage_url=homepage_url
-            icon_size='1.1em'
-            heading_margin='1.9rem'
-            block_margin='1rem'
-            social_icon_size='2.2em'
-            social_alignment='left'
-            social_margin_top='0.8rem'
-            anchor_id='contact_info'
-          %}
+          <p class="footer-name">
+            <b>
+              {{- site.first_name -}}
+              {%- if site.middle_name %} {{ site.middle_name }}{% endif -%}
+            </b>
+            {{ site.last_name }}
+          </p>
+          <p class="footer-lede">Research engineer — machine translation and language technology at BSC.</p>
 
-          <p style="font-size: 0.9em; margin-top:0.8rem;">
-            <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-ND</a>
+          <p class="footer-contact">
+            <span class="contact-icons">{% include social.liquid %}</span>
+          </p>
+          <p class="footer-legal">
+            <a
+              href="https://creativecommons.org/licenses/by-nc-nd/4.0/"
+              target="_blank"
+              rel="noopener noreferrer"
+              >CC BY-NC-ND</a
+            >
             {{ site.time | date: '%Y' }}
-            {{ display_name }}.<br>
+            {{ display_name }}.
             {% if footer_text_html != '' %}
-              {{ footer_text_html -}}
-              <br>
+              {{ footer_text_html }}
             {% endif %}
             {% if site.impressum_path %}
-              <a href="{{ site.url }}{{ site.baseurl }}{{ site.impressum_path }}">Impressum</a>.<br>
+              <a href="{{ site.url }}{{ site.baseurl }}{{ site.impressum_path }}">Impressum</a>.
             {% endif %}
-            Last updated on {{ 'now' | date: '%B %Y' }}.
+            <a
+              href="https://www.collletttivo.it/typefaces/mazius-display"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Mazius Display (c) Alberto Casagrande</a
+            >, OFL. Last updated on {{ 'now' | date: '%B %Y' }}.
           </p>
         </div>
-        <div class="footer-right">
+        <!--
+          data-ui-pause-host: the living avatar's pause toggle (rendered by
+          avatar-gen.js next to #avatar-footer) belongs to this wrapper.
+        -->
+        <div class="footer-avatar" data-ui-pause-host>
           <!-- Avatar footer container (single avatar rendered by assets/js/avatar-gen.js) -->
           <div id="avatar-footer" aria-hidden="true"></div>
         </div>
@@ -82,7 +89,8 @@
     &copy; Copyright {{ site.time | date: '%Y' }}
     {{ site.first_name }}
     {{ site.middle_name }}
-    {{ site.last_name }}. {{ site.footer_text }}
+    {{ site.last_name }}.
+    {% if footer_text_html != '' %} {{ footer_text_html }} {% endif %}
     {% if site.impressum_path %}
       <a href="{{ site.url }}{{ site.baseurl }}{{ site.impressum_path }}">Impressum</a>.
     {% endif %}
@@ -92,13 +100,13 @@
   {% endcapture %}
 
   {% if site.footer_fixed %}
-    <footer class="fixed-bottom" role="contentinfo">
+    <footer class="fixed-bottom closing" role="contentinfo">
       <div class="container mt-0">
         {{ footer_contents }}
       </div>
     </footer>
   {% else %}
-    <footer class="sticky-bottom mt-5" role="contentinfo">
+    <footer class="sticky-bottom mt-5 closing" role="contentinfo">
       {% if site.newsletter.enabled %}
         {% include newsletter.liquid %}
       {% endif %}

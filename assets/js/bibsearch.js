@@ -48,6 +48,21 @@ document.addEventListener("DOMContentLoaded", function () {
         element.classList.add("unloaded");
       }
     });
+
+    // DURE (round 5, S1): a section whose every entry is filtered out must
+    // disappear ENTIRELY — its h2.section-title + content + the inter-section
+    // spacer left an empty titled gap behind (e.g. "salamandra" emptied the
+    // publications section but kept its heading on screen). Sections with no
+    // server-rendered entries never render, so entries.length > 0 guards those.
+    document.querySelectorAll(".bib-section").forEach((section) => {
+      const entries = section.querySelectorAll(".bibliography > li");
+      const visible = section.querySelectorAll(".bibliography > li:not(.unloaded)");
+      section.classList.toggle("unloaded", entries.length > 0 && visible.length === 0);
+    });
+    document.querySelectorAll(".bib-spacer").forEach((spacer) => {
+      const hidden = (el) => el && el.classList.contains("unloaded");
+      spacer.classList.toggle("unloaded", hidden(spacer.previousElementSibling) || hidden(spacer.nextElementSibling));
+    });
   };
 
   const updateInputField = () => {
@@ -61,7 +76,11 @@ document.addEventListener("DOMContentLoaded", function () {
   document.getElementById("bibsearch").addEventListener("input", function () {
     clearTimeout(timeoutId); // Clear the previous timeout
     const searchTerm = this.value.toLowerCase();
-    timeoutId = setTimeout(filterItems(searchTerm), 300);
+    // DURE (round 5, S1): the debounce never worked — filterItems(searchTerm)
+    // was INVOKED at once and its undefined return stored as the timeout id,
+    // so every keystroke filtered synchronously. Wrap it so the 300 ms pause
+    // actually applies.
+    timeoutId = setTimeout(() => filterItems(searchTerm), 300);
   });
 
   window.addEventListener("hashchange", updateInputField); // Update the filter when the hash changes

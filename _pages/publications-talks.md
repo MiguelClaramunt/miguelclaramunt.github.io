@@ -5,11 +5,18 @@ permalink: /publications-talks/
 title: publications & talks
 nav: true
 nav_order: 2
-toc:
-  sidebar: right
-  hide_title: true
+# round 3 (R3-4): 800 was "too narrow ... weird on fullscreen" — 1000px reading column
+measure: 1000
+# the floating right toc sidebar (a 2-link anchor list) ate 3/12 of the column
+# and left the bibliography at ~624px; the sections are already labelled, so
+# the page reads better as one clean 1000px column.
+toc: false
 hide_title: true
 ---
+
+<!-- DURE (round 5, S1): the page title leads, the filter follows — the search
+     bar rendered ABOVE the h1 (search-first, title-second) and read wrong. -->
+<h1 class="section-title page-heading">Publications &amp; Talks</h1>
 
 {% include bib_search.liquid %}
 
@@ -24,7 +31,7 @@ hide_title: true
 {% if papers_bib_str != "" %}
 
 <section class="bib-section" data-section="publications">
-  <h1 class="section-title">publications</h1>
+  <h2 class="section-title">publications</h2>
 
   <div class="publications">
     <div class="bib-entries">
@@ -43,7 +50,7 @@ hide_title: true
 {% if talks_bib_str != "" %}
 
 <section class="bib-section" data-section="talks">
-  <h1 class="section-title">talks</h1>
+  <h2 class="section-title">talks</h2>
 
   <div class="publications">
     <div class="bib-entries">

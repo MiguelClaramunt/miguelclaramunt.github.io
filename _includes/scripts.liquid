@@ -191,9 +191,6 @@
 {% if site.enable_publication_badges.altmetric %}
   <script async src="https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js"></script>
 {% endif %}
-{% if site.enable_publication_badges.dimensions %}
-  <script async src="https://badge.dimensions.ai/badge.js"></script>
-{% endif %}
 
 {% if site.enable_math %}
   <!-- MathJax -->
@@ -370,7 +367,118 @@
   <ninja-keys hideBreadcrumbs noAutoLoadMdIcons placeholder="Type to start searching"></ninja-keys>
   <script src="{{ '/assets/js/search-setup.js' | relative_url | bust_file_cache }}"></script>
   <script src="{{ '/assets/js/search-data.js' | relative_url }}"></script>
-  <script src="{{ '/assets/js/shortcut-key.js' | relative_url | bust_file_cache }}"></script>
+  <script>
+    /* DURE (round 3, M-1): liquid-glass treatment for the search modal's
+       .modal-content. ninja-keys renders in a shadow root, so external
+       CSS can't reach it — inject one <style> once the shadow root exists.
+       More dramatic than the navbar frost (owner: "more dramatic"): 26px
+       blur + 1.8 saturate, a clearly translucent surface (page visibly
+       frosts through), a 1px glass edge + top specular line, stronger
+       shadow. Adapts to the host .dark class that theme.js toggles. */
+    (function () {
+      /* The component's own .modal-content/.modal-body rules are (0,1,0) and
+         cascade AFTER injected <style> in this lit build, so every selector
+         is prefixed with .modal.visible — (0,3,0) — to win reliably. */
+      var CSS = [
+        /* the page veil: light mode used a 50% WHITE wash that killed any
+           frosted look (nothing left to blur). A surface-tinted, lighter
+           veil lets the page show through the glass. */
+        '.modal.visible{',
+        '  background: color-mix(in srgb, var(--global-surface-color) 24%, transparent);',
+        '}',
+        ':host(.dark) .modal.visible{',
+        '  background: rgba(0,0,0,0.45);',
+        '}',
+        '.modal.visible .modal-content{',
+        '  position: relative;',
+        '  background: color-mix(in srgb, var(--global-surface-color) 27%, transparent);',
+        '  -webkit-backdrop-filter: blur(28px) saturate(1.8);',
+        '  backdrop-filter: blur(28px) saturate(1.8);',
+        '  border: 1px solid color-mix(in srgb, var(--global-ink, #111110) 16%, transparent);',
+        '  box-shadow: 0 24px 80px rgba(0,0,0,0.45),',
+        '    inset 0 1px 0 rgba(255,255,255,0.6),',
+        '    inset 1px 0 0 rgba(255,255,255,0.4),',
+        '    inset -1px 0 0 rgba(0,0,0,0.06),',
+        '    inset 0 -1px 0 rgba(0,0,0,0.10);',
+        '  border-radius: 10px;',
+        '}',
+        '.modal.visible .modal-content::before{',
+        '  content:""; position:absolute; left:12px; right:12px; top:0; height:1px;',
+        '  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.75), transparent);',
+        '  pointer-events:none;',
+        '}',
+        '.modal.visible .modal-body,',
+        '.modal.visible .modal-footer,',
+        '.modal.visible ninja-header { background: transparent; }',
+        '.modal.visible .modal-body { overflow-x: hidden; }',
+        '.modal.visible .actions-list { overflow-x: hidden; }',
+        ':host(.dark) .modal.visible .modal-content{',
+        '  background: rgba(28, 28, 27, 0.64);',
+        '  border-color: rgba(255,255,255,0.18);',
+        '  box-shadow: 0 24px 80px rgba(0,0,0,0.65),',
+        '    inset 0 1px 0 rgba(255,255,255,0.14),',
+        '    inset 1px 0 0 rgba(255,255,255,0.09),',
+        '    inset -1px 0 0 rgba(0,0,0,0.14),',
+        '    inset 0 -1px 0 rgba(0,0,0,0.20);',
+        '}',
+        ':host(.dark) .modal.visible .modal-content::before{',
+        '  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);',
+        '}',
+        /* DURE (round 4, item 17): the ninja-keys text defaults are mid-grey
+           (~rgb(125,125,125)) — marginal over a translucent surface where bright
+           page content bleeds through. The dark surface is now a SOLIDLY-dark glass
+           (0.64, still frosted) and every text element gets an explicit high-contrast
+           light colour, so the title + list read clearly in dark mode. */
+        ':host(.dark) .modal.visible ninja-header,',
+        ':host(.dark) .modal.visible ninja-header *{',
+        '  color: rgba(240,240,240,0.96);',
+        '}',
+        ':host(.dark) .modal.visible .group-header{',
+        '  color: rgba(206,211,219,0.92);',
+        '}',
+        ':host(.dark) .modal.visible ninja-action,',
+        ':host(.dark) .modal.visible ninja-action *{',
+        '  color: rgba(224,224,224,0.94);',
+        '}',
+        ':host(.dark) .modal.visible .modal-footer,',
+        ':host(.dark) .modal.visible .help{',
+        '  color: rgba(196,196,196,0.86);',
+        '}',
+      ].join('\n');
+      function inject() {
+        var nk = document.querySelector('ninja-keys');
+        if (!nk || !nk.shadowRoot) return false;
+        if (nk.shadowRoot.getElementById('revamp-glass')) return true;
+        var st = document.createElement('style');
+        st.id = 'revamp-glass';
+        st.textContent = CSS;
+        nk.shadowRoot.appendChild(st);
+        return true;
+      }
+      var t0 = Date.now();
+      (function tick() {
+        if (inject()) return;
+        /* setTimeout (not rAF): rAF throttles in background tabs, which
+           would delay the glass until the user focuses the page. */
+        if (Date.now() - t0 < 30000) setTimeout(tick, 150);
+      })();
+    })();
+  </script>
+{% endif %}
+
+{% if page.permalink == '/' %}
+  <!--
+    Kit moments (vendored taste kit): mounts [data-moment] sections —
+    pinned-chapters and word-highlight. Owns their JS + CSS.
+  -->
+  <script type="module" src="{{ '/assets/moments/moments.js' | relative_url | bust_file_cache }}"></script>
+  <!-- Site-only motion the kit does not cover: hero entrance. -->
+  <script defer src="{{ '/assets/js/moments.js' | relative_url | bust_file_cache }}"></script>
+  <!--
+    DURE (fix2): liquid-glass-on-portrait removed — the owner wanted glass as a
+    site-wide UI treatment, not an object on the photo. The treatment is pure CSS
+    (backdrop-filter) in _sass/_revamp.scss: no canvas, no WebGPU, no html2canvas.
+  -->
 {% endif %}
 
 {% if site.newsletter.enabled %}

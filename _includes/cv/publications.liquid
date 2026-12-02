@@ -8,7 +8,7 @@
 {% assign show_location = include.show_location | default: true %}
 {% assign italics_authors = include.italics_authors | default: false %}
 
-<ul class="card-text font-weight-light list-group list-group-flush">
+<ul class="card-text list-group list-group-flush">
   {% for entry in entries %}
     <li class="list-group-item">
       <div class="row">
@@ -27,7 +27,7 @@
             <tbody>
               <tr>
                 <td>
-                  <span class="badge font-weight-bold danger-color-dark text-uppercase align-middle" style="min-width: 75px">{{ date }}</span>
+                  <span class="badge danger-color-dark text-uppercase align-middle" style="min-width: 75px">{{ date }}</span>
                 </td>
               </tr>
               {% if show_location %}
@@ -54,11 +54,11 @@
           {% endcapture %}
 
           {% if entry_url != '' %}
-            <h6 class="title font-weight-bold ml-1 ml-md-4">
+            <h6 class="title ml-1 ml-md-4">
               <a href="{{ entry_url | strip }}">{{ entry.title | default: entry.name }}</a>
             </h6>
           {% elsif entry.title %}
-            <h6 class="title font-weight-bold ml-1 ml-md-4">{{ entry.title }}</h6>
+            <h6 class="title ml-1 ml-md-4">{{ entry.title }}</h6>
           {% endif %}
 
           {% capture publisher_name %}
@@ -83,7 +83,7 @@
                 {% if forloop.last %}
                   <span style="white-space: nowrap">
                     {% if author_is_bold -%}
-                      <strong style="font-weight: 600">{{ author_name }}</strong>
+                      <em class="author-highlight">{{ author_name }}</em>
                     {%- else -%}
                       {{- author_name -}}
                     {%- endif %}
@@ -91,7 +91,7 @@
                 {% else %}
                   <span style="white-space: nowrap">
                     {% if author_is_bold -%}
-                      <strong style="font-weight: 600">{{ author_name }}</strong>
+                      <em class="author-highlight">{{ author_name }}</em>
                     {%- else -%}
                       {{- author_name -}}
                     {%- endif -%}</span

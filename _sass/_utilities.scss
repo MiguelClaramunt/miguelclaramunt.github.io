@@ -113,12 +113,22 @@ progress::-moz-progress-bar {
 }
 
 // Themes transition
+// DURE (round 3, T-1): the old `all 750ms !important` made EVERY element
+// animate its own colors (and its backdrop-filter) on a theme flip — the
+// "glitching" dark/light switch. Now one coordinated pass: a single short
+// 180ms transition on the three color properties, applied only while
+// theme.js holds .transition on <html>. backdrop-filter is never in the
+// list, so frosted surfaces (navbar, search modal) snap instead of
+// flickering.
 
 html.transition,
 html.transition *,
 html.transition *:before,
 html.transition *:after {
-  transition: all 750ms !important;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease !important;
   transition-delay: 0 !important;
 }
 

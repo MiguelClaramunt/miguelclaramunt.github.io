@@ -2,19 +2,115 @@
 {% include metadata.liquid %}
 
 <!--
-  Preload a representative Habbo avatar to improve LCP for the footer
-  where the avatar image is used. This preloads a default figure (base
-  parts) so the browser can start fetching/decoding early. If you prefer
-  a server-computed specific avatar, add a server-side <link rel="preload"> in
-  your layout instead.
+  DURE (round 5): the hero-entrance bootstrap (m-enter/m-enter-done/
+  m-fallback) is GONE on purpose. On WAN it made the hero assemble in
+  stages on every reload — and worse, moments.js split the h1 into .m-w
+  spans only after moments.js finished downloading (~2.5s), which made the
+  already-visible name match the hidden-state CSS and blink OUT before the
+  staggered re-reveal. Owner: "hero transition still blinking, i dont like
+  that". Without html.m-enter the hidden-state CSS in _revamp.scss
+  (html.m-enter ...) never matches, so the hero is final from first paint;
+  the CSS stays as an inert fallback. Revert = re-add the m-enter bootstrap
+  script AND accept the per-load animation.
 -->
-<link rel="dns-prefetch" href="https://www.habbo.com">
-<link rel="preconnect" href="https://www.habbo.com" crossorigin>
+
+<!--
+  DURE (round 4, item 15): preload the Mazius Display woff2 (hero name, page
+  titles, section headings). The @font-face is deep in main.css (loaded late),
+  so the font arrived AFTER the hero reveal and the text swapped fallback->
+  Mazius (a visible pop / "seconds to apply the font"). Preloading in the head
+  starts the fetch early so Mazius is ready before the hero reveals. The
+  crossorigin attr matches how a CSS @font-face fetches the file.
+-->
 <link
   rel="preload"
-  as="image"
-  href="https://www.habbo.com/habbo-imaging/avatarimage?figure=hr-3322-37-61.hd-185-1-61.lg-270-82-61.ea-3727-1327-1327&gender=M&direction=2&head_direction=2&size=l"
+  as="font"
+  type="font/woff2"
+  crossorigin
+  href="{{ '/assets/fonts/mazius-display/MaziusDisplay-Regular.woff2' | relative_url }}"
 >
+<link
+  rel="preload"
+  as="font"
+  type="font/woff2"
+  crossorigin
+  href="{{ '/assets/fonts/mazius-display/MaziusDisplay-Bold.woff2' | relative_url }}"
+>
+
+<!--
+  DURE (round 5, h1-role blink): preload the Libre Franklin latin subset —
+  the TEXT face (hero .h1-role "research engineer", hero lead, buttons,
+  fact labels; every --font-text element). The family was declared ONLY by
+  the deferred Google Fonts css2 stylesheet (font-display: swap), so the
+  woff2 fetch started after css2 applied + a gstatic round trip and
+  completed ~40-120ms AFTER first paint: first paint drew all --font-text
+  content in the system-ui fallback, then it swapped to Libre Franklin
+  (owner: "h1-role still blinks when reloading"; tunnel probe: role
+  painted with fonts.check("Libre Franklin")=false at FCP t=340ms light /
+  t=428ms dark, flipped to true at t=404ms / t=467ms; geometry constant
+  621.3x38.2 — a pure font swap, not an animation). Fix mirrors the round-4
+  Mazius preload: the family is now ALSO self-hosted in main.css
+  (_sass/_revamp.scss "Libre Franklin — body / text face" DURE, which
+  loads after the Google stylesheet and therefore wins the font cascade),
+  and this preload starts the local fetch with the first head requests so
+  the final font is used for the FIRST paint. Google serves Libre Franklin
+  as ONE variable woff2 per unicode subset — weights 300-700 share the
+  single latin file (29KB), so this one preload covers role 400, lead 300,
+  buttons 500 and fact labels 600 alike. latin-ext is declared but NOT
+  preloaded (no above-fold glyph needs it; loads on demand, same origin).
+  The crossorigin attr matches how a CSS @font-face fetches the file; the
+  URL mirrors the @font-face src in _revamp.scss byte-for-byte — a
+  mismatch double-fetches.
+-->
+<link
+  rel="preload"
+  as="font"
+  type="font/woff2"
+  crossorigin
+  href="{{ '/assets/fonts/libre-franklin/LibreFranklin-Variable-latin.woff2' | relative_url }}"
+>
+
+<!--
+  DURE (round 5, hero blink): preload the hero portrait with high priority.
+  The <img> lives in the body, so the preload scanner only sees it once the
+  HTML arrives (~300-400ms over the tunnel) and plain images fetch at low
+  priority — so first paint drew the hero with an empty right half and the
+  portrait popped in ~100-200ms later (owner: "hero transition still
+  blinking"). Preloading here with fetchpriority="high" starts the fetch
+  with the first head requests so the portrait is ready before the
+  render-blocking CSS finishes and first paint is final. NOTE: making the
+  image itself render-blocking is NOT possible — blocking="render" on
+  <link rel=preload> was removed from the HTML spec (no browser honors it)
+  and <link rel=expect> only waits for parsing, not subresources (both
+  verified empirically 2026-12-01). fetchpriority + preload is the standard
+  LCP-image fix. The URL mirrors _layouts/about.liquid's profile_image_path
+  filter chain exactly — a preload that doesn't match byte-for-byte
+  double-fetches.
+-->
+{% if page.layout == 'about' %}
+  <link
+    rel="preload"
+    as="image"
+    fetchpriority="high"
+    href="{{ page.profile.image | default: 'bio-photo.webp' | prepend: 'assets/img/' | relative_url }}"
+  >
+{% endif %}
+
+<!--
+  DURE (finish, 2026-12-01): the footer avatar is 100% self-hosted.
+  Every figure x pose x action x gesture frame is pre-downloaded into
+  /assets/img/avatars/ (456 PNG/APNGs, ~3MB — animated frames are
+  re-deflated at build time, see avatar-gen.js) at build time, and
+  assets/js/avatar-gen.js renders the footer
+  avatar entirely from those local files — so there is no remote avatar
+  request and nothing to preconnect, dns-prefetch or preload here (the
+  footer sits below the fold and its frame is seed-random per visit, so a
+  static preload could not target it anyway).
+  The avatar is alive: an idle loop (blink/flip/wave/walk, 2-6s) over the
+  local frames, with a pause toggle, prefers-reduced-motion and hidden-tab
+  compliance (see avatar-gen.js). Regenerate the local cache with:
+  node assets/js/avatar-gen.js
+-->
 
 <!-- Security: Content Security Policy -->
 <!-- Permissive CSP suitable for academic websites. Allows external images, videos, and common embed services. -->
@@ -23,6 +119,100 @@
   http-equiv="Content-Security-Policy"
   content="default-src 'self'; script-src 'self' 'unsafe-inline' https: blob:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:; font-src 'self' data: https:; media-src 'self' https: data: blob:; connect-src 'self' https:;"
 >
+
+<link
+  defer
+  rel="stylesheet"
+  type="text/css"
+  href="{{ site.third_party_libraries.google_fonts.url.fonts }}"
+>
+
+<!--
+  DURE (round 6, h1-role blink — the round-5 preload alone loses the race):
+  owner: "h1-role still blinks when reloading". Round 5 preloaded the
+  latin woff2 AND self-hosted the family in main.css; that was necessary
+  but NOT sufficient. Tunnel probes after round 5 (cold cache, hard
+  reload): FCP t=696ms with .h1-role text-range width 346.2px (system-ui
+  fallback glyphs); fonts.check("Libre Franklin") flipped true at t=802ms
+  with width 322.1px — a 24.1px reflow + glyph swap 106ms AFTER first
+  paint (cold first-visit run: FCP t=4672ms, flip t=4679ms — still after).
+  Root cause: a <link rel=preload> only warms the HTTP cache — it does
+  NOT create a FontFace. The FontFace is created when the @font-face rule
+  is parsed, and the browser only starts the load at the first layout
+  that needs the face — the same layout that produces first paint. Bytes
+  come back from the preload cache in ~0ms, but fetch+instantiate still
+  takes ~100-150ms, so on a warm-connection / cold-cache reload first
+  paint commits in the fallback and swaps ~6 frames later.
+  font-display:swap guarantees those fallback frames are VISIBLE.
+  (Verified NOT the cause: entrance animation — html.m-enter is never
+  set, opacity/transform constant; theme flip — data-theme constant
+  through every sample.)
+  Fix, two halves that only work together:
+  1. Declare the faces HERE, inline, before any render-blocking css is
+     applied — placed AFTER the Google css2 link so these rules still
+     come later in document order and win the font cascade over the
+     gstatic faces (same position main.css held).
+  2. Kick the load NOW with the Font Loading API:
+     document.fonts.load() starts fetch+instantiation at head-parse
+     time while bootstrap/MDB/main.css are still downloading, reusing
+     the in-flight preloaded bytes (same URL, same crossorigin mode —
+     no second network fetch). By the time css unblocks rendering, the
+     face is already in the FontFaceSet, so the FIRST paint uses it.
+  The matching @font-face blocks were REMOVED from _sass/_revamp.scss:
+  a second declaration in main.css would create a second FontFace for
+  the same URL that re-loads when main.css applies and re-runs the
+  swap, reintroducing the blink (duplicate-declaration re-load is
+  async in Chrome). No-JS: the inline CSS declaration still applies
+  and the face loads at first layout exactly as before round 6 — no
+  regression, just no early start. The load()'s text argument keeps it
+  to the latin subset face; latin-ext stays lazy via unicode-range
+  (IPA glyphs, loads on demand, same origin).
+  Round 7 correction (2026-12-01, DISPATCH #4 retry — blink persisted
+  after round 6): the round-6 block sat BELOW the bootstrap/MDB
+  stylesheet links, and an inline script tag that follows a pending
+  render-blocking stylesheet does not execute until that stylesheet
+  finishes loading — on a cold cache that is cdn.jsdelivr.net's
+  mdb.min.css (~300-700ms). So faces + fonts.load only fired at
+  ~400ms and then raced first paint: localhost-light probe flipped
+  text width 346.2→322.1px at t=435 vs FCP t=472 (37ms margin,
+  invisible); one localhost-dark cold run FCP t=348 vs flip t=4150 —
+  3.8s of visible fallback = the owner's blink. Fix: this whole block
+  (google css2 link + faces + the load() call) now sits ABOVE the
+  bootstrap/MDB links — the script runs at head-parse (~20ms), the
+  face loads from the preloaded bytes before any layout can paint,
+  and the race is gone. The google css2 link moved up WITH the block
+  so document order (google first, these faces later → these win the
+  cascade) is unchanged.
+  Build-tool gotcha (found round 7, cost a confusing hour): jekyll-
+  minifier's region parser treats a literal angle-bracketed script
+  tag written inside an HTML comment as a region opener and
+  silently swallows the comment's tail PLUS the style and script
+  blocks that follow it — the first draft of this comment contained
+  one and the built page lost the whole font block with no build
+  error. Never write angle-bracketed script or style tags inside
+  this comment.
+-->
+<style>
+  @font-face {
+    font-family: "Libre Franklin";
+    src: url("{{ '/assets/fonts/libre-franklin/LibreFranklin-Variable-latin.woff2' | relative_url }}") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  @font-face {
+    font-family: "Libre Franklin";
+    src: url("{{ '/assets/fonts/libre-franklin/LibreFranklin-Variable-latin-ext.woff2' | relative_url }}") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+</style>
+<script>
+  document.fonts.load('400 16px "Libre Franklin"', 'research engineer');
+</script>
 
 <!-- Bootstrap & MDB -->
 <link rel="stylesheet" href="{{ '/assets/css/bootstrap.min.css' | relative_url | bust_file_cache }}">
@@ -47,12 +237,6 @@
 <!-- Fonts & Icons -->
 <link defer rel="stylesheet" href="{{ '/assets/css/academicons.min.css' | relative_url | bust_file_cache }}">
 <link defer rel="stylesheet" href="{{ '/assets/css/scholar-icons.css' | relative_url | bust_file_cache }}">
-<link
-  defer
-  rel="stylesheet"
-  type="text/css"
-  href="{{ site.third_party_libraries.google_fonts.url.fonts }}"
->
 
 <!-- Code Syntax Highlighting -->
 <link
@@ -91,6 +275,13 @@
 {% endif %}
 <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url | bust_css_cache }}">
 <link rel="canonical" href="{{ page.url | replace:'index.html','' | absolute_url }}">
+
+<!--
+  DURE (round 4, item 16): mobile navbar compact panel (hamburger opens a
+  centred glass card of links only; search + theme toggle stay in the row).
+  click-outside + Esc close; DOMContentLoaded-gated.
+-->
+<script defer src="{{ '/assets/js/mobile-nav.js' | relative_url | bust_file_cache }}"></script>
 
 {% if site.enable_darkmode %}
   <!-- Dark Mode -->
